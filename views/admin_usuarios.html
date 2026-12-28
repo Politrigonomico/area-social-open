@@ -1,0 +1,272 @@
+<div class="max-w-6xl mx-auto space-y-6 px-4 py-2">
+
+    <!-- Header -->
+    <div class="flex items-center gap-4">
+        <div class="h-14 w-14 rounded-2xl bg-amber-100 flex items-center justify-center shadow-inner">
+            <svg class="h-7 w-7 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+        </div>
+        <div>
+            <h1 class="text-2xl font-black text-slate-900">Gestión de Operadores</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Dirección General — aprobación de accesos y administración de personal</p>
+        </div>
+    </div>
+
+    <!-- Tarjeta: Crear Nuevo Operador -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div>
+                <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Crear Nuevo Operador</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Registrar una cuenta directamente y asignarle su área de trabajo.</p>
+            </div>
+            <div class="h-8 w-8 rounded-lg bg-indigo-50 flex items-center justify-center">
+                <svg class="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.11" />
+                </svg>
+            </div>
+        </div>
+        
+        <form hx-post="/admin/usuarios/crear" 
+              hx-target="#feedback-registro" 
+              hx-swap="innerHTML"
+              class="p-6 space-y-4">
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <!-- Nombre -->
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Nombre</label>
+                    <input type="text" name="nombre" required placeholder="Ej. Juan" 
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400">
+                </div>
+
+                <!-- Apellido -->
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Apellido</label>
+                    <input type="text" name="apellido" required placeholder="Ej. Pérez" 
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400">
+                </div>
+
+                <!-- DNI -->
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">DNI</label>
+                    <input type="text" name="dni" required placeholder="Solo números" 
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400">
+                </div>
+
+                <!-- Email -->
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Email (Opcional)</label>
+                    <input type="email" name="email" placeholder="correo@ejemplo.com" 
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Usuario -->
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Nombre de Usuario</label>
+                    <input type="text" name="username" required placeholder="Ej. jperez" 
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400">
+                </div>
+
+                <!-- Contraseña -->
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Contraseña</label>
+                    <input type="password" name="password" required placeholder="Contraseña segura" 
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400">
+                </div>
+            </div>
+
+            <!-- Áreas Asignadas (Selección Múltiple) -->
+            <div class="space-y-2 border-t border-slate-100 pt-3">
+                <label class="text-xs font-bold text-slate-600 uppercase tracking-wider block">Áreas de Trabajo Asignadas (Seleccionar una o varias)</label>
+                <div class="flex flex-wrap gap-3">
+                    <label class="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer select-none">
+                        <input type="checkbox" name="area_asignada" value="ASISTENCIA" class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        Asistencia Directa
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer select-none">
+                        <input type="checkbox" name="area_asignada" value="GENERO" class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        Género
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer select-none">
+                        <input type="checkbox" name="area_asignada" value="NINEZ" class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        Niñez
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer select-none">
+                        <input type="checkbox" name="area_asignada" value="DISCAPACIDAD" class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        Discapacidad
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer select-none">
+                        <input type="checkbox" name="area_asignada" value="ESPECIAL" class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        Casos Especiales
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer select-none">
+                        <input type="checkbox" name="area_asignada" value="ADMIN" class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        ADMIN / Acceso Total
+                    </label>
+                </div>
+            </div>
+
+
+
+            <div class="flex items-center justify-between border-t border-slate-100 pt-4 mt-2">
+                <div id="feedback-registro" class="flex-1 mr-4"></div>
+                <button type="submit" 
+                        class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 hover:shadow active:scale-[0.98]">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                    Registrar Cuenta
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tarjeta 1: Solicitudes Pendientes -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 bg-amber-50 border-b border-amber-100 flex items-center justify-between">
+            <div>
+                <h2 class="text-sm font-bold text-amber-800 uppercase tracking-wide">Solicitudes de Acceso Pendientes</h2>
+                <p class="text-xs text-amber-600 mt-0.5">Operadores registrados a la espera de habilitación.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">{{len .Pendientes}}</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200">
+                <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider text-xs">
+                    <tr>
+                        <th class="px-6 py-3 text-left">Operador</th>
+                        <th class="px-6 py-3 text-left">Rol</th>
+                        <th class="px-6 py-3 text-left">Área</th>
+                        <th class="px-6 py-3 text-right">Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-pendientes" class="divide-y divide-slate-100 bg-white text-sm">
+                    {{range .Pendientes}}
+                    <tr class="hover:bg-slate-50/50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-slate-900">{{.Nombre}} {{.Apellido}}</div>
+                            <div class="text-[11px] text-slate-400 font-mono">@{{.Username}} · DNI {{.DNI}}{{if .Email}} · {{.Email}}{{end}}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {{if eq .Rol "ADMIN"}}
+                            <span class="px-2 py-1 text-[10px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200 uppercase">Dirección</span>
+                            {{else}}
+                            <span class="px-2 py-1 text-[10px] font-bold rounded-full bg-sky-50 text-sky-700 border border-sky-200 uppercase">Operador</span>
+                            {{end}}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-semibold">{{.AreaAsignada}}</td>
+                        <td class="px-6 py-4 text-right whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-2">
+                                <form hx-post="/admin/usuarios/aprobar/{{.ID}}" hx-target="closest tr" hx-swap="delete"
+                                      hx-confirm="¿Confirmas la habilitación de este operador al sistema social?">
+                                    <button type="submit"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 transition-colors shadow-sm cursor-pointer">
+                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                        Aprobar
+                                    </button>
+                                </form>
+                                <form hx-post="/admin/usuarios/rechazar/{{.ID}}" hx-target="closest tr" hx-swap="delete"
+                                      hx-confirm="¿Está seguro de que desea rechazar y eliminar esta solicitud de acceso?">
+                                    <button type="submit"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer">
+                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                        Rechazar
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr id="sin-pendientes">
+                        <td colspan="4" class="text-center py-8 text-slate-400 italic bg-slate-50/50">
+                            No hay solicitudes pendientes de aprobación.
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tarjeta 2: Nómina de Personal Activo -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 bg-slate-50 border-b border-slate-200">
+            <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Nómina de Personal Activo</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Operadores habilitados con acceso al sistema.</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200">
+                <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider text-xs">
+                    <tr>
+                        <th class="px-6 py-3 text-left">Operador</th>
+                        <th class="px-6 py-3 text-left">Rol</th>
+                        <th class="px-6 py-3 text-left">Oficina</th>
+                        <th class="px-6 py-3 text-right">Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-activos" class="divide-y divide-slate-100 bg-white text-sm">
+                    {{range .Activos}}
+                    <tr id="user-row-{{.ID}}" class="hover:bg-slate-50/50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-slate-900">{{.Nombre}} {{.Apellido}}</div>
+                            <div class="text-[11px] text-slate-400 font-mono">@{{.Username}} · DNI {{.DNI}}</div>
+
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {{if eq .Rol "ADMIN"}}
+                            <span class="px-2 py-1 text-[10px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200 uppercase">Dirección</span>
+                            {{else}}
+                            <span class="px-2 py-1 text-[10px] font-bold rounded-full bg-sky-50 text-sky-700 border border-sky-200 uppercase">Operador</span>
+                            {{end}}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-semibold">{{.AreaAsignada}}</td>
+                        <td class="px-6 py-4 text-right whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-2">
+                                <button hx-get="/admin/usuarios/editar/{{.ID}}" hx-target="#modal-editar-usuario-container"
+                                        class="inline-flex items-center px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer">
+                                    Editar
+                                </button>
+                                {{if ne .Rol "ADMIN"}}
+                                <form hx-post="/admin/usuarios/baja/{{.ID}}" hx-target="closest tr" hx-swap="delete"
+                                      hx-confirm="¿Desactivar la cuenta de {{.Nombre}} {{.Apellido}}? No podrá volver a ingresar.">
+                                    <button type="submit"
+                                            class="inline-flex items-center px-3 py-1.5 rounded-lg text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors cursor-pointer">
+                                        Desactivar
+                                    </button>
+                                </form>
+                                <form hx-post="/admin/usuarios/eliminar/{{.ID}}" hx-target="closest tr" hx-swap="delete"
+                                      hx-confirm="¿ELIMINAR PERMANENTEMENTE la cuenta de {{.Nombre}} {{.Apellido}}? Esta acción es irreversible y borrará el registro completo.">
+                                    <button type="submit"
+                                            class="inline-flex items-center px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-red-600 hover:bg-red-700 border border-red-700 transition-colors shadow-sm cursor-pointer">
+                                        Eliminar
+                                    </button>
+                                </form>
+                                {{else}}
+                                <span class="text-[11px] text-slate-400 italic px-2">Protegido</span>
+                                {{end}}
+                            </div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr>
+                        <td colspan="4" class="text-center py-8 text-slate-400 italic bg-slate-50/50">
+                             No hay personal activo registrado.
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+</div>
+
+<!-- Contenedor dinámico para el modal de edición de áreas y datos del operador -->
+<div id="modal-editar-usuario-container"></div>
+
+

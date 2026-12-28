@@ -1,0 +1,124 @@
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <!-- Monitoreo de Oficinas en Tiempo Real -->
+    <details id="detalles-oficinas" class="group bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4 [&_summary::-webkit-details-marker]:hidden">
+        <summary class="flex justify-between items-center border-b border-slate-100 pb-3 cursor-pointer list-none select-none">
+            <h3 class="text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                <span class="relative flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500"></span>
+                </span>
+                Monitoreo de Oficinas <span class="hidden md:inline">en Tiempo Real</span>
+            </h3>
+            <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold font-mono text-slate-400">Estado en Vivo</span>
+                <!-- Icono de colapso -->
+                <svg class="h-4 w-4 text-slate-400 transition-transform duration-200 group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </div>
+        </summary>
+        
+        <!-- Contenido colapsable (en móvil se puede cerrar/abrir, en desktop se muestra mediante details nativo) -->
+        <div class="pt-2">
+            <div hx-get="/api/oficinas/estado" 
+                 hx-trigger="load, every 5s, refreshOficinas from:body" 
+                 hx-swap="innerHTML">
+                <div class="p-8 text-center text-slate-400 italic text-xs">
+                    Cargando estado de oficinas...
+                </div>
+            </div>
+        </div>
+    </details>
+
+    <script>
+        // Si es pantalla mediana o grande (escritorio), abrir por defecto
+        if (window.innerWidth >= 768) {
+            document.getElementById('detalles-oficinas')?.setAttribute('open', '');
+        }
+    </script>
+
+    <!-- Buscador Central -->
+    <div id="contenedor-buscador" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h3 class="text-lg font-medium text-slate-900 mb-2">Buscar Beneficiario</h3>
+        <p class="text-sm text-slate-500 mb-4">Ingrese el DNI, Nombre o Apellido de la persona para verificar su estado de vulnerabilidad, ver su historial de entregas o registrar una nueva entrega.</p>
+        
+        <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+            <!-- Input HTMX con auto-trigger en keyup de 400ms delay o al cambiar -->
+            <input type="text" name="dni" 
+                   id="buscador-dni"
+                   hx-post="/api/socios/buscar" 
+                   hx-trigger="keyup[target.value.length >= 3] delay:400ms, search, change" 
+                   hx-target="#panel-resultado" 
+                   hx-indicator="#buscando-spinner"
+                   placeholder="Buscar por DNI, Nombre o Apellido (ej: Gomez, 221843892)" 
+                   class="block w-full pl-10 pr-3 py-4 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-lg shadow-sm">
+        </div>
+
+        <!-- Spinner indicador de búsqueda de HTMX -->
+        <div id="buscando-spinner" class="htmx-indicator flex items-center justify-center mt-3 text-sm text-primary-600 space-x-2">
+            <svg class="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Buscando en base de datos...</span>
+        </div>
+    </div>
+
+    <!-- Panel de Resultados Dinámico de HTMX -->
+    <div id="panel-resultado" class="transition-all duration-300">
+        <div class="bg-slate-100 border border-dashed border-slate-300 rounded-xl p-12 text-center text-slate-500">
+            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-slate-900">Sin búsqueda activa</h3>
+            <p class="mt-1 text-sm text-slate-500">Ingrese un DNI arriba para consultar o dar de alta una nueva persona.</p>
+        </div>
+    </div>
+
+    <!-- Lista de Personas Recientes -->
+    <div id="contenedor-recientes" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-md font-bold text-slate-950 mb-4 flex items-center">
+            <svg class="mr-2 h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Últimos Beneficiarios Modificados / Registrados
+        </h3>
+        
+        <!-- Se actualiza al eliminar/crear/editar (HX-Trigger) y cada 20s entre operadores -->
+        <div id="lista-recientes"
+             class="space-y-2 max-h-[350px] overflow-y-auto pr-1"
+             hx-get="/api/socios/recientes"
+             hx-trigger="load, refreshRecentes from:body, every 20s"
+             hx-swap="innerHTML">
+            {{template "components/lista_recientes" .}}
+        </div>
+    </div>
+</div>
+
+</div>
+
+<script>
+    // Permite links directos tipo /mercaderia/inicio?dni=123... (ej: desde Informes)
+    document.addEventListener("DOMContentLoaded", () => {
+        const params = new URLSearchParams(window.location.search);
+        const dni = params.get("dni");
+        if (!dni) return;
+
+        const input = document.getElementById("buscador-dni");
+        if (!input) return;
+
+        input.value = dni;
+        // Forzar request HTMX al panel (sin depender de keyup/change)
+        if (window.htmx) {
+            window.htmx.trigger(input, "search");
+        } else {
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+    });
+</script>

@@ -1,0 +1,43 @@
+<tr class="hover:bg-slate-50/50 transition-all" data-search="{{.DNI}} {{.Apellido}} {{.Nombre}}">
+    <td class="px-4 py-3 font-mono font-bold text-slate-800">{{.DNI}}</td>
+    <td class="px-4 py-3 font-medium text-slate-900">
+        <div>{{.Apellido}}, {{.Nombre}}</div>
+        {{if .SugerenciasPadron}}
+        <div class="mt-1 bg-amber-50 border border-amber-200 rounded px-2 py-1 text-[10px] text-amber-800 font-semibold inline-block max-w-sm">
+            💡 Posible DNI correcto:
+            {{range .SugerenciasPadron}}
+                <span class="underline font-bold">{{.DNI}}</span> ({{.Apellido}}, {{.Nombre}})
+            {{end}}
+        </div>
+        {{end}}
+    </td>
+    <td class="px-4 py-3">
+        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+            {{.CalidadPersona}}
+        </span>
+    </td>
+    <td class="px-4 py-3">
+        {{if .SugerenciasPadron}}
+        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 animate-pulse">Posible coincidencia con el padrón</span>
+        {{else if .Estado}}
+        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">{{.Estado}}</span>
+        {{else}}
+        <span class="text-slate-400 italic">—</span>
+        {{end}}
+    </td>
+    <td class="px-4 py-3 text-center whitespace-nowrap">
+        <button hx-get="/api/socios/{{.DNI}}/editar?row=true&tab=sincontacto"
+                hx-target="closest tr"
+                hx-swap="outerHTML"
+                class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold rounded border border-blue-200 hover:border-blue-300 transition-colors mr-1">
+            Editar
+        </button>
+        <button hx-delete="/api/socios/{{.DNI}}?row=true"
+                hx-target="closest tr"
+                hx-swap="outerHTML"
+                hx-confirm="¿Está seguro de que desea eliminar la ficha anómala del beneficiario DNI: {{.DNI}}?"
+                class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-semibold rounded border border-red-200 hover:border-red-300 transition-colors">
+            Eliminar
+        </button>
+    </td>
+</tr>

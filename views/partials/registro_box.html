@@ -1,0 +1,92 @@
+<div id="register-box" class="max-w-md w-full mx-auto space-y-5 bg-slate-950/80 p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-2xl backdrop-blur-md">
+    <div>
+        <div class="mx-auto h-12 w-12 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-500/20">
+            AF
+        </div>
+        <h2 class="mt-4 text-center text-2xl font-extrabold text-white">Registro de Operador</h2>
+        <p class="mt-2 text-center text-sm text-slate-400">Complete sus datos. Su cuenta quedará pendiente de aprobación.</p>
+    </div>
+
+    {{if .Error}}
+    <div class="bg-red-500/10 border border-red-500/20 text-red-400 p-3 rounded-xl text-sm flex items-start space-x-2">
+        <svg class="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span>{{.Error}}</span>
+    </div>
+    {{end}}
+
+    <form hx-post="/register" hx-target="#register-box" hx-swap="outerHTML" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Nombre</label>
+                <input name="nombre" type="text" required value="{{if .Nombre}}{{.Nombre}}{{end}}"
+                       class="rounded-lg block w-full px-3 py-2.5 border border-slate-800 bg-slate-900/50 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Apellido</label>
+                <input name="apellido" type="text" required value="{{if .Apellido}}{{.Apellido}}{{end}}"
+                       class="rounded-lg block w-full px-3 py-2.5 border border-slate-800 bg-slate-900/50 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">DNI</label>
+            <input name="dni" type="text" required value="{{if .DNI}}{{.DNI}}{{end}}" placeholder="Sin puntos"
+                   class="rounded-lg block w-full px-3 py-2.5 border border-slate-800 bg-slate-900/50 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Email <span class="text-slate-600 normal-case">(opcional)</span></label>
+            <input name="email" type="email" value="{{if .Email}}{{.Email}}{{end}}" placeholder="contacto@example.invalid"
+                   class="rounded-lg block w-full px-3 py-2.5 border border-slate-800 bg-slate-900/50 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Área de Destino</label>
+            <select name="area_asignada" required
+                    class="rounded-lg block w-full px-3 py-2.5 border border-slate-800 bg-slate-900/50 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                <option value="" class="bg-slate-900">Seleccione un área...</option>
+                <option value="GENERO" class="bg-slate-900" {{if eq .AreaAsignada "GENERO"}}selected{{end}}>Género</option>
+                <option value="NINEZ" class="bg-slate-900" {{if eq .AreaAsignada "NINEZ"}}selected{{end}}>Niñez</option>
+                <option value="DISCAPACIDAD" class="bg-slate-900" {{if eq .AreaAsignada "DISCAPACIDAD"}}selected{{end}}>Discapacidad</option>
+                <option value="ASISTENCIA" class="bg-slate-900" {{if eq .AreaAsignada "ASISTENCIA"}}selected{{end}}>Asistencia Directa / Logística</option>
+            </select>
+        </div>
+
+        <div class="border-t border-slate-800 pt-4 grid grid-cols-1 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Usuario de Ingreso</label>
+                <input name="username" type="text" required minlength="4" value="{{if .Username}}{{.Username}}{{end}}" placeholder="su.usuario"
+                       class="rounded-lg block w-full px-3 py-2.5 border border-slate-800 bg-slate-900/50 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Contraseña</label>
+                <div class="relative">
+                    <input id="password" name="password" type="password" required minlength="6" placeholder="Mínimo 6 caracteres"
+                           class="rounded-lg block w-full pl-3 pr-10 py-2.5 border border-slate-800 bg-slate-900/50 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                    <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-350 focus:outline-none">
+                        <!-- Eye Icon (Visible) -->
+                        <svg id="eye-icon-visible" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <!-- Eye Icon (Hidden) -->
+                        <svg id="eye-icon-hidden" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit"
+                class="w-full flex justify-center py-3 px-4 text-sm font-bold rounded-lg text-white bg-blue-600 hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-150 shadow-lg shadow-blue-500/20">
+            Solicitar Acceso
+        </button>
+    </form>
+
+    <div class="text-center pt-1">
+        <a href="/login" class="text-sm text-slate-400 hover:text-slate-200 hover:underline transition-colors">&larr; Volver a Iniciar Sesión</a>
+    </div>
+</div>

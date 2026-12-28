@@ -1,0 +1,99 @@
+<div class="max-w-6xl mx-auto space-y-6 px-4">
+
+    <!-- Header Section -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900">Seguimiento de Informes y Entrevistas — {{.AreaNombre}}</h3>
+            <p class="text-sm text-slate-500">Historial completo de intervenciones, relatos y seguimientos registrados por profesionales en esta oficina.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/{{.AreaID}}/inicio"
+               class="inline-flex items-center px-4 py-3 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 bg-white hover:bg-slate-50 shadow-sm transition-all">
+                &larr; Volver al Panel
+            </a>
+        </div>
+    </div>
+
+    <!-- Lista de Informes Registrados en esta Área -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200">
+                <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider text-xs font-mono">
+                    <tr>
+                        <th class="px-4 sm:px-6 py-3 text-left">Fecha</th>
+                        <th class="px-4 sm:px-6 py-3 text-left">Beneficiario</th>
+                        <th class="hidden sm:table-cell px-6 py-3 text-left">Área</th>
+                        <th class="hidden md:table-cell px-6 py-3 text-left">Profesional</th>
+                        <th class="hidden lg:table-cell px-6 py-3 text-left">Relato / Detalle</th>
+                        <th class="px-4 sm:px-6 py-3 text-right">Acción</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white text-slate-700 font-medium text-xs">
+                    {{range .Reportes}}
+                    <tr class="hover:bg-slate-50/50 transition-colors">
+                        <td class="px-4 sm:px-6 py-4 whitespace-nowrap font-mono text-slate-500">{{.Fecha.Format "02/01/2006"}}</td>
+                        <td class="px-4 sm:px-6 py-4">
+                            <div class="font-extrabold text-slate-900">{{if .NombreSocio}}{{.NombreSocio}}{{else}}Desconocido{{end}}</div>
+                            <div class="text-[10px] text-slate-400 font-mono">DNI: {{.PersonaDNI}}</div>
+                        </td>
+                        <td class="hidden sm:table-cell px-6 py-4 whitespace-nowrap">
+                            {{if eq .Area "genero"}}
+                            <span class="px-2 py-1 text-[10px] font-bold rounded-full bg-rose-50 text-rose-700 border border-rose-100 uppercase">Género</span>
+                            {{else if eq .Area "ninez"}}
+                            <span class="px-2 py-1 text-[10px] font-bold rounded-full bg-violet-50 text-violet-700 border border-violet-100 uppercase">Niñez</span>
+                            {{else if eq .Area "discapacidad"}}
+                            <span class="px-2 py-1 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 uppercase">Discapacidad</span>
+                            {{else}}
+                            <span class="px-2 py-1 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 uppercase">Especial</span>
+                            {{end}}
+                        </td>
+                        <td class="hidden md:table-cell px-6 py-4 whitespace-nowrap text-slate-600 font-semibold">Prof. {{.Profesional}}</td>
+                        <td class="hidden lg:table-cell px-6 py-4 max-w-sm truncate font-medium {{if .Restringido}}text-rose-500 italic{{else}}text-slate-500{{end}}">{{.Relato}}</td>
+                        <td class="px-4 sm:px-6 py-4 text-right whitespace-nowrap">
+                            {{if .Restringido}}
+                            <span class="inline-flex items-center px-3 py-2.5 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 border border-rose-100" title="Acceso restringido por confidencialidad (Ley 25.326)">
+                                🔒 Confidencial
+                            </span>
+                            {{else}}
+                            <div data-print-group class="inline-flex items-center gap-1.5">
+                                <select class="destino-select text-[10px] font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg px-1.5 py-2 focus:outline-none focus:ring-1 focus:ring-primary-400" title="Finalidad de la extracción (Ley 25.326)">
+                                    <option value="interna">Consulta Interna</option>
+                                    <option value="oficio">Oficio Judicial</option>
+                                </select>
+                                <button type="button" onclick="imprimirInforme('{{.Area}}', {{.ID}}, this)"
+                                   class="inline-flex items-center px-3 py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-sm">
+                                    <svg class="mr-1 h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                    </svg>
+                                    Imprimir
+                                </button>
+                            </div>
+                            {{end}}
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr>
+                        <td colspan="6" class="text-center py-12 text-slate-400 italic bg-slate-50/50">
+                            No se registran informes técnicos en esta área aún. Busque un beneficiario en el panel para cargar su primera entrevista de abordaje.
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Abre el informe para impresión declarando la finalidad de la extracción (Ley 25.326).
+    window.imprimirInforme = function(area, id, btn) {
+        var cont = btn.closest('[data-print-group]');
+        var destino = 'interna';
+        if (cont) {
+            var sel = cont.querySelector('.destino-select');
+            if (sel) destino = sel.value;
+        }
+        window.open('/tecnico/informes/imprimir/' + area + '/' + id + '?destino=' + encodeURIComponent(destino), '_blank');
+    };
+</script>

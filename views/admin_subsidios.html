@@ -1,0 +1,201 @@
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Header & Statistics -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h3 class="text-xl font-bold text-slate-900">Control de Subsidios y Vales Digitales</h3>
+            <p class="text-sm text-slate-500">Monitoree la emisión y cobro de Garrafas Sociales y Subsidios en Salud.</p>
+        </div>
+        <div>
+            <a href="/api/v1/mercaderia/subsidios/informe-diario/pdf" target="_blank"
+               class="inline-flex items-center px-4 py-2.5 border border-transparent rounded-lg text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors duration-150 gap-2">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Descargar Informe Diario PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtros de Búsqueda -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <form method="GET" action="/asistencia/subsidios" class="grid grid-cols-1 sm:grid-cols-5 gap-4 items-end">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">DNI Beneficiario</label>
+                <input type="text" name="dni" value="{{.QueryDni}}" placeholder="Ej: 34123456"
+                       class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-primary-500 focus:outline-none bg-white">
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Nro. Voucher</label>
+                <input type="number" name="numero" value="{{.QueryNumero}}" placeholder="Ej: 42"
+                       class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-primary-500 focus:outline-none bg-white">
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Tipo</label>
+                <select name="tipo" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-primary-500 focus:outline-none bg-white">
+                    <option value="">Todos los tipos</option>
+                    <option value="GARRAFA" {{if eq .QueryTipo "GARRAFA"}}selected{{end}}>Garrafa Social</option>
+                    <option value="MEDICAMENTO" {{if eq .QueryTipo "MEDICAMENTO"}}selected{{end}}>Medicamento / Salud</option>
+                    {{range .TiposSubsidio}}
+                        <option value="{{.Nombre}}" {{if eq $.QueryTipo .Nombre}}selected{{end}}>{{.Nombre}}</option>
+                    {{end}}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Estado</label>
+                <select name="estado" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-primary-500 focus:outline-none bg-white">
+                    <option value="">Todos los estados</option>
+                    <option value="EMITIDO" {{if eq .QueryEstado "EMITIDO"}}selected{{end}}>Emitido (Pendiente)</option>
+                    <option value="COBRADO" {{if eq .QueryEstado "COBRADO"}}selected{{end}}>Cobrado (Canjeado)</option>
+                    <option value="ANULADO" {{if eq .QueryEstado "ANULADO"}}selected{{end}}>Anulado</option>
+                </select>
+            </div>
+
+            <div class="flex gap-2">
+                <button type="submit" class="flex-1 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm font-semibold transition-colors shadow-sm">
+                    Filtrar
+                </button>
+                <a href="/asistencia/subsidios" class="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-sm font-semibold transition-colors">
+                    Limpiar
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabla de Subsidios -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+            <h4 class="font-bold text-slate-900 text-sm">Vales y Actas de Subsidios Registrados</h4>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-100 text-xs text-left">
+                <thead>
+                    <tr class="text-slate-400 font-bold bg-slate-50/50 uppercase tracking-wider text-[10px]">
+                        <th class="py-3 px-4">Nro.</th>
+                        <th class="py-3 px-4">Fecha Emisión</th>
+                        <th class="py-3 px-4">Beneficiario</th>
+                        <th class="py-3 px-4">Tipo</th>
+                        <th class="py-3 px-4 text-right">Monto</th>
+                        <th class="py-3 px-4 text-center">Estado</th>
+                        <th class="py-3 px-4">Cobrado el</th>
+                        <th class="py-3 px-4">Emisor / Cobrador</th>
+                        <th class="py-3 px-4 text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                    {{if not .Subsidios}}
+                    <tr>
+                        <td colspan="9" class="py-8 text-center text-slate-400 text-sm">
+                            No se encontraron subsidios registrados con los filtros aplicados.
+                        </td>
+                    </tr>
+                    {{else}}
+                        {{range .Subsidios}}
+                        <tr class="hover:bg-slate-50/40 transition-colors">
+                            <td class="py-3.5 px-4 font-mono font-black text-indigo-600">
+                                {{if .NumeroVoucher}}#{{.NumeroVoucher}}{{else}}-{{end}}
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-500">
+                                {{.FechaEmision.Format "02/01/2006 15:04"}}
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <div class="font-bold text-slate-900">{{.Persona.Apellido}}, {{.Persona.Nombre}}</div>
+                                <div class="text-[10px] text-slate-400 font-mono">DNI {{.Persona.DNI}}</div>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                {{if eq .Tipo "GARRAFA"}}
+                                    <span class="inline-flex items-center gap-1.5 font-bold text-indigo-700">
+                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                                        </svg>
+                                        Garrafa Social
+                                    </span>
+                                {{else if eq .Tipo "MEDICAMENTO"}}
+                                    <span class="inline-flex items-center gap-1.5 font-bold text-teal-700">
+                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                        </svg>
+                                        Medicamentos / Salud
+                                    </span>
+                                {{else}}
+                                    <span class="inline-flex items-center gap-1.5 font-bold text-emerald-700">
+                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                        </svg>
+                                        {{.Tipo}}
+                                    </span>
+                                {{end}}
+                            </td>
+                            <td class="py-3.5 px-4 text-right font-bold text-slate-900">
+                                ${{printf "%.2f" .Monto}}
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                {{if eq .Estado "EMITIDO"}}
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-100">Emitido (Activo)</span>
+                                {{else if eq .Estado "COBRADO"}}
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">Cobrado</span>
+                                {{else}}
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-100">Anulado</span>
+                                {{end}}
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-500">
+                                {{if .FechaCobro}}
+                                    {{.FechaCobro.Format "02/01/2006 15:04"}}
+                                {{else}}
+                                    <span class="text-slate-400">-</span>
+                                {{end}}
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-500">
+                                <div><span class="text-[10px] text-slate-400 font-semibold uppercase">Emi:</span> {{.OperadorEmisor}}</div>
+                                {{if .OperadorCobrador}}
+                                    <div><span class="text-[10px] text-slate-400 font-semibold uppercase">Cob:</span> {{.OperadorCobrador}}</div>
+                                {{end}}
+                            </td>
+                            <td class="py-3.5 px-4 text-right space-x-2">
+                                <a href="/subsidios/comprobante/{{.UUID}}" target="_blank"
+                                   class="inline-flex items-center px-2 py-1 border border-slate-300 rounded bg-white hover:bg-slate-50 text-slate-700 font-semibold transition-colors shadow-sm">
+                                    Imprimir
+                                </a>
+                                {{if eq .Estado "EMITIDO"}}
+                                    <button onclick="anularSubsidio('{{.UUID}}')"
+                                            class="inline-flex items-center px-2 py-1 border border-transparent rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition-colors">
+                                        Anular
+                                    </button>
+                                {{end}}
+                            </td>
+                        </tr>
+                        {{end}}
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function anularSubsidio(uuid) {
+        if (!confirm('¿Está seguro de que desea anular este subsidio? Esta acción invalidará el código QR inmediatamente.')) {
+            return;
+        }
+
+        fetch(`/api/v1/mercaderia/subsidios/anular/${uuid}`, {
+            method: 'POST'
+        })
+        .then(response => {
+            if (response.ok) {
+                alert('Subsidio anulado correctamente.');
+                window.location.reload();
+            } else {
+                alert('Error al intentar anular el subsidio.');
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert('Error de red al conectar con el servidor.');
+        });
+    }
+</script>

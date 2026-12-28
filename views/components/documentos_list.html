@@ -1,0 +1,47 @@
+<div class="overflow-x-auto border border-slate-200 rounded-xl shadow-sm bg-white">
+    <table class="min-w-full divide-y divide-slate-200 text-xs">
+        <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold">
+            <tr>
+                <th class="px-4 py-3 text-left">Documento</th>
+                <th class="px-4 py-3 text-left">Archivo Original</th>
+                <th class="px-4 py-3 text-left">Tamaño (Comp / Orig)</th>
+                <th class="px-4 py-3 text-left">Cargado Por</th>
+                <th class="px-4 py-3 text-left">Fecha</th>
+                <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-700 bg-white font-semibold">
+            {{range .Documentos}}
+            <tr class="hover:bg-slate-50/50 transition-colors">
+                <td class="px-4 py-3 text-slate-900 font-bold leading-normal">{{.Nombre}}</td>
+                <td class="px-4 py-3 text-slate-500 font-mono">{{.OriginalName}}</td>
+                <td class="px-4 py-3 text-slate-500">
+                    <span class="text-emerald-700 font-bold">{{.TamanoComp}}</span> 
+                    <span class="text-slate-400">/ {{.TamanoOrig}}</span>
+                </td>
+                <td class="px-4 py-3 text-slate-500 font-mono">{{.Operador}}</td>
+                <td class="px-4 py-3 text-slate-400">{{.FechaStr}}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                    <a href="/api/v1/personas/{{$.Persona.DNI}}/documentos/{{.ID}}/descargar" target="_blank"
+                       class="inline-flex items-center px-2.5 py-1 bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 rounded text-[10px] font-bold transition-all shadow-sm">
+                        <svg class="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        Descargar
+                    </a>
+                    <button hx-delete="/api/v1/personas/{{$.Persona.DNI}}/documentos/{{.ID}}"
+                            hx-target="#documentos-lista-container"
+                            hx-confirm="¿Estás seguro de que deseas eliminar este documento?"
+                            class="px-2.5 py-1 bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 rounded text-[10px] font-bold transition-all shadow-sm">
+                        Eliminar
+                    </button>
+                </td>
+            </tr>
+            {{else}}
+            <tr>
+                <td colspan="6" class="text-center py-8 text-slate-400 italic">No hay documentos adjuntos a este expediente.</td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>

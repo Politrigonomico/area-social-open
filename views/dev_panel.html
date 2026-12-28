@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Dev — PIGS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { mono: ['JetBrains Mono', 'Fira Code', 'Consolas', 'monospace'] },
+                    colors: {
+                        terminal: {
+                            bg:      '#0d1117',
+                            surface: '#161b22',
+                            border:  '#30363d',
+                            text:    '#e6edf3',
+                            muted:   '#8b949e',
+                            green:   '#3fb950',
+                            yellow:  '#d29922',
+                            red:     '#f85149',
+                            blue:    '#58a6ff',
+                            purple:  '#bc8cff',
+                            cyan:    '#79c0ff',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'JetBrains Mono', monospace; }
+
+        body { background: #0d1117; color: #e6edf3; }
+
+        /* Scrollbar terminal style */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #161b22; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #8b949e; }
+
+        /* Status badge */
+        .status-2xx { background: rgba(63,185,80,.15); color: #3fb950; border: 1px solid rgba(63,185,80,.3); }
+        .status-3xx { background: rgba(210,153,34,.15); color: #d29922; border: 1px solid rgba(210,153,34,.3); }
+        .status-4xx { background: rgba(248,81,73,.15);  color: #f85149; border: 1px solid rgba(248,81,73,.3); }
+        .status-5xx { background: rgba(248,81,73,.3);   color: #ff7b72; border: 1px solid rgba(248,81,73,.5); }
+        .status-1xx { background: rgba(121,192,255,.15); color: #79c0ff; border: 1px solid rgba(121,192,255,.3); }
+
+        /* Log level badge */
+        .level-info    { background: rgba(88,166,255,.15); color: #58a6ff; border: 1px solid rgba(88,166,255,.3); }
+        .level-warn    { background: rgba(210,153,34,.15); color: #e3b341; border: 1px solid rgba(210,153,34,.3); }
+        .level-error   { background: rgba(248,81,73,.2);   color: #f85149; border: 1px solid rgba(248,81,73,.4); }
+        .level-success { background: rgba(63,185,80,.15);  color: #3fb950; border: 1px solid rgba(63,185,80,.3); }
+        .level-debug   { background: rgba(188,140,255,.15);color: #bc8cff; border: 1px solid rgba(188,140,255,.3); }
+
+        /* Tab active */
+        .tab-active { border-bottom: 2px solid #58a6ff; color: #58a6ff; }
+        .tab-inactive { color: #8b949e; border-bottom: 2px solid transparent; }
+        .tab-inactive:hover { color: #e6edf3; border-bottom-color: #30363d; }
+
+        /* Row hover */
+        .log-row:hover { background: rgba(88,166,255,.04); }
+
+        /* Blinking cursor */
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+        .cursor::after { content: '█'; animation: blink 1s step-end infinite; margin-left: 2px; }
+
+        /* Stat card glow */
+        .stat-card { border: 1px solid #30363d; background: #161b22; transition: border-color .2s; }
+        .stat-card:hover { border-color: #58a6ff; }
+
+        /* Live indicator */
+        @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.85)} }
+        .live-dot { animation: pulse-dot 2s ease-in-out infinite; }
+
+        /* Method badges */
+        .method-GET    { color: #3fb950; }
+        .method-POST   { color: #58a6ff; }
+        .method-PUT    { color: #e3b341; }
+        .method-DELETE { color: #f85149; }
+        .method-PATCH  { color: #bc8cff; }
+
+        /* Hide scrollbars but keep functionality */
+        .scrollbar-none::-webkit-scrollbar { display: none; }
+        .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Chat widget transitions */
+        #chat-widget-panel {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #chat-widget-panel.chat-hidden {
+            opacity: 0;
+            transform: translateY(20px) scale(0.95);
+            pointer-events: none;
+        }
+        #chat-widget-panel.chat-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- ══════════════════════ TOP BAR ══════════════════════ -->
+    <header class="sticky top-0 z-50 border-b border-terminal-border bg-terminal-bg/95 backdrop-blur-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-3">
+            <!-- Logo / Title -->
+            <div class="flex items-center flex-wrap gap-2.5">
+                <div class="flex gap-1.5 flex-shrink-0">
+                    <span class="w-3 h-3 rounded-full bg-[#ff5f57]"></span>
+                    <span class="w-3 h-3 rounded-full bg-[#ffbd2e]"></span>
+                    <span class="w-3 h-3 rounded-full bg-[#28c840]"></span>
+                </div>
+                <span class="text-terminal-muted text-xs hidden sm:inline">pigs — dev terminal</span>
+                <span class="text-terminal-muted select-none hidden sm:inline">·</span>
+                <span class="text-sm font-bold text-terminal-blue cursor">Panel de Diagnóstico</span>
+            </div>
+
+            <!-- Right: live indicator + back + clear -->
+            <div class="flex items-center justify-between sm:justify-end flex-wrap gap-3 w-full sm:w-auto flex-shrink-0">
+                <div class="flex items-center gap-3 flex-shrink-0">
+                    <div class="flex items-center gap-1.5 text-xs text-terminal-green flex-shrink-0">
+                        <span class="live-dot w-2 h-2 rounded-full bg-terminal-green"></span>
+                        <span>LIVE</span>
+                    </div>
+                    <span class="text-terminal-muted text-xs whitespace-nowrap">
+                        UP: <span id="uptime-display" class="text-terminal-cyan">{{ .Stats.Uptime }}</span>
+                    </span>
+                </div>
+                <div class="flex gap-2 flex-shrink-0">
+                    <form method="POST" action="/dev/panel/clear" class="inline">
+                        <button type="submit"
+                            class="text-xs px-3 py-1.5 rounded border border-terminal-border text-terminal-muted hover:text-terminal-red hover:border-terminal-red transition-colors"
+                            onclick="return confirm('¿Limpiar todos los buffers de logs?')">
+                            🗑 Limpiar
+                        </button>
+                    </form>
+                    <a href="/selector"
+                       class="text-xs px-3 py-1.5 rounded border border-terminal-border text-terminal-muted hover:text-terminal-text hover:border-terminal-blue transition-colors">
+                        ← Volver
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ══════════════════════ STATS ROW ══════════════════════ -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 px-6 pt-5 pb-2">
+
+        <div class="stat-card rounded-lg p-4">
+            <p class="text-[10px] text-terminal-muted uppercase tracking-widest mb-1">Total Requests</p>
+            <p class="text-2xl font-bold text-terminal-text">{{ .Stats.TotalRequests }}</p>
+        </div>
+
+        <div class="stat-card rounded-lg p-4">
+            <p class="text-[10px] text-terminal-muted uppercase tracking-widest mb-1">Exitosos (2xx)</p>
+            <p class="text-2xl font-bold text-terminal-green">{{ .Stats.TotalSuccess }}</p>
+        </div>
+
+        <div class="stat-card rounded-lg p-4">
+            <p class="text-[10px] text-terminal-muted uppercase tracking-widest mb-1">Errores</p>
+            <p class="text-2xl font-bold text-terminal-red">{{ .Stats.TotalErrors }}</p>
+        </div>
+
+        <div class="stat-card rounded-lg p-4">
+            <p class="text-[10px] text-terminal-muted uppercase tracking-widest mb-1">GoRoutines</p>
+            <p class="text-2xl font-bold text-terminal-purple">{{ .Stats.GoRoutines }}</p>
+        </div>
+
+        <div class="stat-card rounded-lg p-4">
+            <p class="text-[10px] text-terminal-muted uppercase tracking-widest mb-1">Mem. Alloc</p>
+            <p class="text-2xl font-bold text-terminal-yellow">{{ printf "%.1f" .Stats.MemAllocMB }}<span class="text-sm font-normal text-terminal-muted"> MB</span></p>
+        </div>
+
+        <div class="stat-card rounded-lg p-4">
+            <p class="text-[10px] text-terminal-muted uppercase tracking-widest mb-1">Uptime</p>
+            <p class="text-lg font-bold text-terminal-cyan">{{ .Stats.Uptime }}</p>
+        </div>
+
+    </div>
+
+    <!-- ══════════════════════ TABS ══════════════════════ -->
+    <div class="px-6 mt-4 border-b border-terminal-border overflow-x-auto scrollbar-none">
+        <nav class="flex gap-6 text-sm whitespace-nowrap pb-1">
+            <a href="/dev/panel?tab=requests"
+               class="pb-2 transition-colors {{ if eq .Tab "requests" }}tab-active{{ else }}tab-inactive{{ end }}">
+                📡 Requests <span class="text-xs text-terminal-muted">({{ len .Requests }})</span>
+            </a>
+            <a href="/dev/panel?tab=logs"
+               class="pb-2 transition-colors {{ if eq .Tab "logs" }}tab-active{{ else }}tab-inactive{{ end }}">
+                📋 App Logs <span class="text-xs text-terminal-muted">({{ len .AppLogs }})</span>
+            </a>
+            <a href="/dev/panel?tab=errors"
+               class="pb-2 transition-colors {{ if eq .Tab "errors" }}tab-active{{ else }}tab-inactive{{ end }}">
+                🔴 Errores <span class="text-xs text-terminal-muted">({{ len .Errors }})</span>
+            </a>
+            <a href="/dev/panel?tab=incidents"
+               class="pb-2 transition-colors {{ if eq .Tab "incidents" }}tab-active{{ else }}tab-inactive{{ end }}">
+                🛡️ Incidentes <span class="text-xs text-terminal-muted">({{ len .Incidents }})</span>
+            </a>
+            <a href="/dev/panel?tab=system"
+               class="pb-2 transition-colors {{ if eq .Tab "system" }}tab-active{{ else }}tab-inactive{{ end }}">
+                ⚙️ Sistema
+            </a>
+            <a href="/dev/panel?tab=operators"
+               class="pb-2 transition-colors {{ if eq .Tab "operators" }}tab-active{{ else }}tab-inactive{{ end }}">
+                👥 Operadores {{ if .Activos }}<span class="text-xs text-terminal-muted">({{ len .Activos }})</span>{{ end }}
+            </a>
+            <a href="/dev/panel?tab=chat_logs"
+               class="pb-2 transition-colors {{ if eq .Tab "chat_logs" }}tab-active{{ else }}tab-inactive{{ end }}">
+                💬 Chat Logs
+            </a>
+        </nav>
+    </div>
+
+    <!-- ══════════════════════ CONTENT ══════════════════════ -->
+    <main class="px-6 py-4">
+
+        <!-- ── TAB: REQUESTS ── -->
+        {{ if eq .Tab "requests" }}
+        <div class="flex items-center justify-between mb-3">
+            <p class="text-xs text-terminal-muted">Últimos {{ len .Requests }} requests · refresh automático cada 10s</p>
+            <button onclick="refreshRequests()" class="text-xs text-terminal-blue hover:underline">↻ Refrescar</button>
+        </div>
+
+        <div class="overflow-x-auto rounded-lg border border-terminal-border">
+            <table class="w-full text-xs" id="requests-table">
+                <thead>
+                    <tr class="border-b border-terminal-border bg-terminal-surface text-terminal-muted">
+                        <th class="text-left py-2 px-3 font-medium">Hora</th>
+                        <th class="text-left py-2 px-3 font-medium">Método</th>
+                        <th class="text-left py-2 px-3 font-medium">Ruta</th>
+                        <th class="text-left py-2 px-3 font-medium">Estado</th>
+                        <th class="text-left py-2 px-3 font-medium">Latencia</th>
+                        <th class="text-left py-2 px-3 font-medium">IP</th>
+                        <th class="text-left py-2 px-3 font-medium">Usuario</th>
+                    </tr>
+                </thead>
+                <tbody id="requests-body">
+                    {{ range .Requests }}
+                    <tr class="log-row border-b border-terminal-border/50 transition-colors {{ if .HasError }}bg-red-950/10{{ end }}">
+                        <td class="py-1.5 px-3 text-terminal-muted whitespace-nowrap">{{ .Time }}</td>
+                        <td class="py-1.5 px-3 font-bold method-{{ .Method }}">{{ .Method }}</td>
+                        <td class="py-1.5 px-3 text-terminal-text max-w-xs truncate" title="{{ .Path }}">{{ .Path }}</td>
+                        <td class="py-1.5 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ .StatusClass }}">{{ .Status }}</span>
+                        </td>
+                        <td class="py-1.5 px-3 text-terminal-muted">{{ .Latency }}</td>
+                        <td class="py-1.5 px-3 text-terminal-muted">{{ .IP }}</td>
+                        <td class="py-1.5 px-3 text-terminal-cyan truncate max-w-[10rem]" title="{{ .User }}">
+                            {{ if .User }}{{ .User }}{{ else }}<span class="text-terminal-muted italic">anon</span>{{ end }}
+                        </td>
+                    </tr>
+                    {{ if .HasError }}
+                    <tr class="bg-red-950/20 border-b border-terminal-border/50">
+                        <td colspan="7" class="py-1 px-3 text-[10px] text-terminal-red">
+                            ⚠ {{ .Error }}
+                        </td>
+                    </tr>
+                    {{ end }}
+                    {{ else }}
+                    <tr>
+                        <td colspan="7" class="text-center py-12 text-terminal-muted italic">
+                            Sin requests registrados todavía...
+                        </td>
+                    </tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+        {{ end }}
+
+        <!-- ── TAB: APP LOGS ── -->
+        {{ if eq .Tab "logs" }}
+        <div class="overflow-x-auto rounded-lg border border-terminal-border">
+            <table class="w-full text-xs">
+                <thead>
+                    <tr class="border-b border-terminal-border bg-terminal-surface text-terminal-muted">
+                        <th class="text-left py-2 px-3 font-medium">Hora</th>
+                        <th class="text-left py-2 px-3 font-medium">Nivel</th>
+                        <th class="text-left py-2 px-3 font-medium">Mensaje</th>
+                        <th class="text-left py-2 px-3 font-medium">Fuente</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{ range .AppLogs }}
+                    <tr class="log-row border-b border-terminal-border/50 transition-colors">
+                        <td class="py-1.5 px-3 text-terminal-muted whitespace-nowrap">{{ .Time }}</td>
+                        <td class="py-1.5 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ .LevelClass }}">{{ .Level }}</span>
+                        </td>
+                        <td class="py-1.5 px-3 text-terminal-text">{{ .Message }}</td>
+                        <td class="py-1.5 px-3 text-terminal-muted text-[10px]">{{ .Source }}</td>
+                    </tr>
+                    {{ else }}
+                    <tr>
+                        <td colspan="4" class="text-center py-12 text-terminal-muted italic">
+                            Sin logs de aplicación registrados...
+                        </td>
+                    </tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+        {{ end }}
+
+        <!-- ── TAB: ERRORES ── -->
+        {{ if eq .Tab "errors" }}
+        {{ if not .Errors }}
+        <div class="flex flex-col items-center justify-center py-20 text-terminal-green">
+            <span class="text-5xl mb-4">✓</span>
+            <p class="text-lg font-bold">Sin errores registrados</p>
+            <p class="text-sm text-terminal-muted mt-1">El sistema funciona correctamente</p>
+        </div>
+        {{ else }}
+        <div class="space-y-3">
+            {{ range .Errors }}
+            <div class="rounded-lg border border-red-800/40 bg-red-950/15 p-4">
+                <div class="flex items-start gap-3">
+                    <span class="text-terminal-red text-lg mt-0.5">⚠</span>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-[10px] text-terminal-muted">{{ .Time }}</span>
+                            <span class="text-[10px] text-terminal-muted">·</span>
+                            <span class="text-[10px] text-terminal-muted">{{ .Source }}</span>
+                        </div>
+                        <p class="text-sm text-terminal-red font-medium">{{ .Message }}</p>
+                        {{ if .Extra }}
+                        <div class="mt-2 text-[10px] text-terminal-muted space-y-0.5">
+                            {{ range $k, $v := .Extra }}
+                            <div><span class="text-terminal-purple">{{ $k }}</span>: {{ $v }}</div>
+                            {{ end }}
+                        </div>
+                        {{ end }}
+                    </div>
+                </div>
+            </div>
+            {{ end }}
+        </div>
+        {{ end }}
+        {{ end }}
+
+        <!-- ── TAB: SISTEMA ── -->
+        {{ if eq .Tab "system" }}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+
+            <!-- Info del servidor -->
+            <div class="stat-card rounded-lg p-5">
+                <h3 class="text-sm font-bold text-terminal-blue mb-4 flex items-center gap-2">
+                    <span>🖥</span> Información del Servidor
+                </h3>
+                <table class="w-full text-xs">
+                    <tbody class="space-y-2">
+                        <tr class="border-b border-terminal-border/40">
+                            <td class="py-2 text-terminal-muted">Aplicación</td>
+                            <td class="py-2 text-terminal-text font-medium">Área Social — Fighiera</td>
+                        </tr>
+                        <tr class="border-b border-terminal-border/40">
+                            <td class="py-2 text-terminal-muted">Framework</td>
+                            <td class="py-2 text-terminal-cyan">Go Fiber v2</td>
+                        </tr>
+                        <tr class="border-b border-terminal-border/40">
+                            <td class="py-2 text-terminal-muted">Base de datos</td>
+                            <td class="py-2 text-terminal-cyan">SQLite / GORM</td>
+                        </tr>
+                        <tr class="border-b border-terminal-border/40">
+                            <td class="py-2 text-terminal-muted">Iniciado el</td>
+                            <td class="py-2 text-terminal-text">{{ .Stats.StartedAt.Format "02/01/2006 15:04:05" }}</td>
+                        </tr>
+                        <tr class="border-b border-terminal-border/40">
+                            <td class="py-2 text-terminal-muted">Uptime</td>
+                            <td class="py-2 text-terminal-green">{{ .Stats.Uptime }}</td>
+                        </tr>
+                        <tr class="border-b border-terminal-border/40">
+                            <td class="py-2 text-terminal-muted">GoRoutines activas</td>
+                            <td class="py-2 text-terminal-purple">{{ .Stats.GoRoutines }}</td>
+                        </tr>
+                        <tr>
+                            <td class="py-2 text-terminal-muted">Memoria Heap</td>
+                            <td class="py-2 text-terminal-yellow">{{ printf "%.2f" .Stats.MemAllocMB }} MB</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Usuarios Conectados -->
+            <div class="stat-card rounded-lg p-5">
+                <h3 class="text-sm font-bold text-terminal-purple mb-4 flex items-center gap-2">
+                    <span>👥</span> Usuarios Conectados
+                </h3>
+                <div class="space-y-2 max-h-60 overflow-y-auto">
+                    {{ range .ActiveUsers }}
+                    <div class="p-2.5 rounded border border-terminal-border bg-terminal-surface/50 text-xs">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-bold text-terminal-cyan">@{{ .Username }}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-terminal-border text-terminal-muted">{{ .Rol }}</span>
+                        </div>
+                        <p class="text-[10px] text-terminal-text">{{ .Nombre }} {{ .Apellido }}</p>
+                        <p class="text-[9px] text-terminal-muted">Áreas: {{ .AreaAsignada }}</p>
+                    </div>
+                    {{ else }}
+                    <div class="text-center py-6 text-terminal-muted italic text-xs">
+                        Sin usuarios activos recientemente
+                    </div>
+                    {{ end }}
+                </div>
+            </div>
+
+            <!-- Rutas registradas (info) -->
+            <div class="stat-card rounded-lg p-5 md:col-span-2">
+                <h3 class="text-sm font-bold text-terminal-yellow mb-4 flex items-center gap-2">
+                    <span>🗺</span> Endpoints Principales del Sistema
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div>
+                        <p class="text-[10px] text-terminal-muted uppercase tracking-wider mb-2">Públicos</p>
+                        <div class="space-y-1 text-terminal-muted">
+                            <div><span class="text-terminal-green">GET</span> /login</div>
+                            <div><span class="text-terminal-green">GET</span> /login/:area</div>
+                            <div><span class="text-terminal-blue">POST</span> /login/:area</div>
+                            <div><span class="text-terminal-green">GET</span> /logout</div>
+                            <div><span class="text-terminal-green">GET</span> /health</div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-terminal-muted uppercase tracking-wider mb-2">Protegidos — Mercadería</p>
+                        <div class="space-y-1 text-terminal-muted">
+                            <div><span class="text-terminal-green">GET</span> /mercaderia/inicio</div>
+                            <div><span class="text-terminal-green">GET</span> /mercaderia/inventario</div>
+                            <div><span class="text-terminal-green">GET</span> /mercaderia/informes</div>
+                            <div><span class="text-terminal-green">GET</span> /mercaderia/notificaciones</div>
+                            <div><span class="text-terminal-green">GET</span> /mercaderia/auditoria</div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-terminal-muted uppercase tracking-wider mb-2">Panel Dev (solo ADMIN)</p>
+                        <div class="space-y-1 text-terminal-muted">
+                            <div><span class="text-terminal-green">GET</span>  /dev/panel</div>
+                            <div><span class="text-terminal-blue">POST</span> /dev/panel/clear</div>
+                            <div><span class="text-terminal-green">GET</span>  /dev/panel/api/requests</div>
+                            <div><span class="text-terminal-green">GET</span>  /api/usuario/rol</div>
+                            <div><span class="text-terminal-green">GET</span>  /selector</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        {{ end }}
+
+        <!-- ── TAB: INCIDENTS ── -->
+        {{ if eq .Tab "incidents" }}
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <p class="text-xs text-terminal-muted leading-relaxed">Incidentes de error persistentes guardados para siempre (secuencia de logs previa + error)</p>
+            <form action="/dev/panel/incidents/clear" method="POST" onsubmit="return confirm('¿Está seguro de eliminar TODOS los incidentes guardados?');" class="flex-shrink-0">
+                <button type="submit" class="text-xs text-terminal-red hover:underline font-bold flex items-center gap-1">
+                    <span>🗑</span> Borrar Todos los Incidentes
+                </button>
+            </form>
+        </div>
+
+        <div class="space-y-4">
+            {{ range .Incidents }}
+            <div class="stat-card rounded-lg p-5 border border-terminal-border bg-terminal-surface/60">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-terminal-border/50 pb-2 mb-3 gap-2">
+                    <div class="flex items-center flex-wrap gap-2.5">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-950/40 text-terminal-red border border-red-900/50 flex-shrink-0">{{ .Nombre }}</span>
+                        <span class="text-xs text-terminal-muted select-none">{{ .CreatedAt.Format "02/01/2006 15:04:05" }}</span>
+                    </div>
+                    <form action="/dev/panel/incidents/{{ .ID }}/delete" method="POST" onsubmit="return confirm('¿Eliminar este incidente?');" class="self-end sm:self-auto">
+                        <button type="submit" class="text-xs text-terminal-red hover:underline font-bold flex items-center gap-0.5">
+                            <span>✕</span> Eliminar
+                        </button>
+                    </form>
+                </div>
+                <div class="text-xs text-terminal-text font-bold mb-4 bg-red-950/20 p-2.5 rounded border border-red-900/20 select-all font-mono leading-relaxed">
+                    {{ .Mensaje }}
+                </div>
+                
+                <p class="text-[10px] text-terminal-muted uppercase tracking-wider mb-2 font-bold flex items-center gap-1">
+                    <span>🔍</span> Secuencia de Eventos (Últimos logs antes del error):
+                </p>
+                <div class="overflow-x-auto rounded border border-terminal-border/40 bg-terminal-bg p-3 space-y-1.5 font-mono text-[11px] leading-relaxed max-h-60 overflow-y-auto">
+                    {{ range .Logs }}
+                    <div class="flex items-start gap-2 py-1 border-b border-terminal-border/10 last:border-0 hover:bg-white/5 px-1 rounded transition-colors">
+                        <span class="text-terminal-muted select-none flex-shrink-0 font-mono">{{ .Timestamp }}</span>
+                        {{ if eq .Type "REQUEST" }}
+                        <span class="text-terminal-blue font-bold flex-shrink-0 select-none">[REQ]</span>
+                        {{ else }}
+                        <span class="text-terminal-yellow font-bold flex-shrink-0 select-none">[LOG]</span>
+                        {{ end }}
+                        <span class="text-terminal-text break-all font-mono">{{ .Message }}</span>
+                    </div>
+                    {{ else }}
+                    <div class="text-center py-4 text-terminal-muted italic">Sin secuencia de logs registrada.</div>
+                    {{ end }}
+                </div>
+            </div>
+            {{ else }}
+            <div class="text-center py-16 text-terminal-muted italic rounded-lg border border-dashed border-terminal-border/60 bg-terminal-surface/20">
+                🛡️ No hay incidentes de error guardados. ¡Todo marcha en orden!
+            </div>
+            {{ end }}
+        </div>
+        {{ end }}
+
+        <!-- ── TAB: OPERATORS ── -->
+        {{ if eq .Tab "operators" }}
+        <div class="space-y-6 mt-2">
+            <!-- Solicitudes de Acceso Pendientes -->
+            <div class="stat-card rounded-lg p-5">
+                <h3 class="text-sm font-bold text-terminal-yellow mb-4 flex items-center justify-between">
+                    <span class="flex items-center gap-2"><span>⏳</span> Solicitudes de Acceso Pendientes</span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-terminal-border text-terminal-muted">{{ if .Pendientes }}{{ len .Pendientes }}{{ else }}0{{ end }}</span>
+                </h3>
+                <div class="overflow-x-auto rounded border border-terminal-border bg-terminal-bg/50">
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="border-b border-terminal-border bg-terminal-surface text-terminal-muted">
+                                <th class="text-left py-2.5 px-3 font-medium">Nombre Completo</th>
+                                <th class="text-left py-2.5 px-3 font-medium">Usuario / DNI</th>
+                                <th class="text-left py-2.5 px-3 font-medium">Área Asignada</th>
+                                <th class="text-right py-2.5 px-3 font-medium">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{ range .Pendientes }}
+                            <tr class="log-row border-b border-terminal-border/40 hover:bg-white/5 transition-colors">
+                                <td class="py-3 px-3 font-bold text-terminal-text">{{ .Nombre }} {{ .Apellido }}</td>
+                                <td class="py-3 px-3 text-terminal-muted font-mono">@{{ .Username }} <span class="text-terminal-border select-none">·</span> DNI {{ .DNI }}</td>
+                                <td class="py-3 px-3 text-terminal-cyan font-bold">{{ .AreaAsignada }}</td>
+                                <td class="py-3 px-3 text-right">
+                                    <div class="flex items-center justify-end gap-2.5">
+                                        <form action="/dev/operators/aprobar/{{ .ID }}" method="POST" class="inline" onsubmit="return confirm('¿Confirmas la habilitación de este operador?')">
+                                            <button type="submit" class="px-2.5 py-1 rounded text-[10px] font-bold bg-terminal-green/10 hover:bg-terminal-green/20 text-terminal-green border border-terminal-green/30 transition-colors">
+                                                Aprobar
+                                            </button>
+                                        </form>
+                                        <form action="/dev/operators/rechazar/{{ .ID }}" method="POST" class="inline" onsubmit="return confirm('¿Confirmas el rechazo e inicio de eliminación física?')">
+                                            <button type="submit" class="px-2.5 py-1 rounded text-[10px] font-bold bg-terminal-red/10 hover:bg-terminal-red/20 text-terminal-red border border-terminal-red/30 transition-colors">
+                                                Rechazar
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {{ else }}
+                            <tr>
+                                <td colspan="4" class="text-center py-8 text-terminal-muted italic">No hay solicitudes de acceso pendientes de aprobación.</td>
+                            </tr>
+                            {{ end }}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Nómina de Personal Activo -->
+            <div class="stat-card rounded-lg p-5">
+                <h3 class="text-sm font-bold text-terminal-blue mb-4 flex items-center justify-between">
+                    <span class="flex items-center gap-2"><span>👥</span> Nómina de Personal Activo</span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-terminal-border text-terminal-muted">{{ if .Activos }}{{ len .Activos }}{{ else }}0{{ end }}</span>
+                </h3>
+                <div class="overflow-x-auto rounded border border-terminal-border bg-terminal-bg/50">
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="border-b border-terminal-border bg-terminal-surface text-terminal-muted">
+                                <th class="text-left py-2.5 px-3 font-medium">Nombre Completo</th>
+                                <th class="text-left py-2.5 px-3 font-medium">Usuario / DNI</th>
+                                <th class="text-left py-2.5 px-3 font-medium">Rol del Sistema</th>
+                                <th class="text-left py-2.5 px-3 font-medium">Área Asignada</th>
+                                <th class="text-right py-2.5 px-3 font-medium">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{ range .Activos }}
+                            <tr class="log-row border-b border-terminal-border/40 hover:bg-white/5 transition-colors">
+                                <td class="py-3 px-3 font-bold text-terminal-text">{{ .Nombre }} {{ .Apellido }}</td>
+                                <td class="py-3 px-3 text-terminal-muted font-mono">@{{ .Username }} <span class="text-terminal-border select-none">·</span> DNI {{ .DNI }}</td>
+                                <td class="py-3 px-3 font-mono">
+                                    {{ if eq .Rol "ADMIN" }}
+                                    <span class="text-terminal-yellow font-bold">[ADMIN]</span>
+                                    {{ else }}
+                                    <span class="text-terminal-blue font-bold">[OPERADOR]</span>
+                                    {{ end }}
+                                </td>
+                                <td class="py-3 px-3 text-terminal-cyan font-bold">{{ .AreaAsignada }}</td>
+                                <td class="py-3 px-3 text-right">
+                                    {{ if ne .Rol "ADMIN" }}
+                                    <form action="/dev/operators/baja/{{ .ID }}" method="POST" class="inline" onsubmit="return confirm('¿Desactivar la cuenta del operador?')">
+                                        <button type="submit" class="px-2.5 py-1 rounded text-[10px] font-bold bg-terminal-yellow/10 hover:bg-terminal-yellow/20 text-terminal-yellow border border-terminal-yellow/30 transition-colors">
+                                            Desactivar
+                                        </button>
+                                    </form>
+                                    {{ else }}
+                                    <span class="text-[10px] text-terminal-muted italic select-none">Protegido</span>
+                                    {{ end }}
+                                </td>
+                            </tr>
+                            {{ else }}
+                            <tr>
+                                <td colspan="5" class="text-center py-8 text-terminal-muted italic">No hay personal activo registrado.</td>
+                            </tr>
+                            {{ end }}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {{ end }}
+
+        <!-- ── TAB: CHAT LOGS ── -->
+        {{ if eq .Tab "chat_logs" }}
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-2">
+            <!-- Columna izquierda: Fechas agrupadas -->
+            <div class="stat-card rounded-lg p-5">
+                <h3 class="text-sm font-bold text-terminal-blue mb-4">📅 Fechas de Actividad</h3>
+                <div class="overflow-y-auto max-h-[500px] rounded border border-terminal-border bg-terminal-bg/50 divide-y divide-terminal-border/40">
+                    {{ range .ChatGroups }}
+                    <a href="/dev/panel?tab=chat_logs&chat_fecha={{ .Fecha }}" 
+                       class="flex items-center justify-between p-3 text-xs hover:bg-white/5 transition-colors {{ if eq $.ChatFecha .Fecha }}bg-white/5 border-l-2 border-terminal-blue{{ end }}">
+                        <span class="font-mono text-terminal-text font-bold">{{ .Fecha }}</span>
+                        <div class="flex items-center gap-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-terminal-border text-terminal-muted">{{ .Total }} msgs</span>
+                            <form action="/dev/chat/limpiar-dia" method="POST" class="inline" onsubmit="return confirm('¿Confirmas que deseas ELIMINAR TODOS los mensajes del día {{ .Fecha }}?')">
+                                <input type="hidden" name="fecha" value="{{ .Fecha }}">
+                                <button type="submit" class="text-terminal-red hover:underline text-[10px] font-bold">Limpiar</button>
+                            </form>
+                        </div>
+                    </a>
+                    {{ else }}
+                    <div class="p-8 text-center text-terminal-muted italic text-xs">No hay registros de chat guardados.</div>
+                    {{ end }}
+                </div>
+            </div>
+
+            <!-- Columna derecha: Detalles de mensajes del día -->
+            <div class="lg:col-span-2 stat-card rounded-lg p-5">
+                <h3 class="text-sm font-bold text-terminal-yellow mb-4 flex items-center justify-between">
+                    <span>💬 Mensajes del día: <span class="font-mono text-terminal-text">{{ if .ChatFecha }}{{ .ChatFecha }}{{ else }}Ninguno seleccionado{{ end }}</span></span>
+                    {{ if .ChatFecha }}
+                    <form action="/dev/chat/limpiar-dia" method="POST" class="inline" onsubmit="return confirm('¿Eliminar todos los mensajes de este día?')">
+                        <input type="hidden" name="fecha" value="{{ .ChatFecha }}">
+                        <button type="submit" class="px-2 py-1 rounded text-[10px] font-bold bg-terminal-red/10 hover:bg-terminal-red/20 text-terminal-red border border-terminal-red/30 transition-colors">
+                            Borrar Todo el Día
+                        </button>
+                    </form>
+                    {{ end }}
+                </h3>
+
+                <div class="overflow-y-auto max-h-[500px] space-y-3.5 pr-2">
+                    {{ range .SelectedMessages }}
+                    <div class="p-3 bg-terminal-bg/30 border border-terminal-border/50 rounded-lg flex items-start justify-between gap-4">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-1.5 py-0.5 rounded text-[8px] font-bold uppercase bg-terminal-border text-terminal-muted">{{ .Area }}</span>
+                                <span class="text-xs font-bold text-terminal-cyan">@{{ .Remitente }}</span>
+                                <span class="text-[9px] text-terminal-muted">{{ .CreatedAt.Format "15:04:05" }} hs</span>
+                            </div>
+                            <p class="text-xs text-terminal-text whitespace-pre-wrap leading-relaxed">{{ .Mensaje }}</p>
+                        </div>
+                        <form action="/dev/chat/borrar/{{ .ID }}?fecha={{ $.ChatFecha }}" method="POST" class="shrink-0" onsubmit="return confirm('¿Borrar este mensaje?')">
+                            <button type="submit" class="p-1 text-terminal-muted hover:text-terminal-red hover:bg-terminal-red/10 rounded transition-colors" title="Borrar mensaje">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                    {{ else }}
+                    <div class="p-16 text-center text-terminal-muted italic text-xs">
+                        {{ if .ChatFecha }}
+                        No hay mensajes registrados en este día.
+                        {{ else }}
+                        ← Selecciona un día de actividad en la barra de la izquierda para ver y auditar los mensajes.
+                        {{ end }}
+                    </div>
+                    {{ end }}
+                </div>
+            </div>
+        </div>
+        {{ end }}
+
+    </main>
+
+    <script>
+        // Auto-refresh requests tab every 10s
+        let refreshTimer = null;
+
+        function refreshRequests() {
+            fetch('/dev/panel/api/requests')
+                .then(r => r.json())
+                .then(data => {
+                    const tbody = document.getElementById('requests-body');
+                    if (!tbody || !data.requests) return;
+
+                    const rows = data.requests.map(r => {
+                        const statusClass = r.status >= 500 ? 'status-5xx'
+                            : r.status >= 400 ? 'status-4xx'
+                            : r.status >= 300 ? 'status-3xx'
+                            : r.status >= 200 ? 'status-2xx' : 'status-1xx';
+
+                        const methodClass = 'method-' + r.method;
+                        const userCell = r.user
+                            ? `<span class="text-terminal-cyan truncate">${escHtml(r.user)}</span>`
+                            : `<span class="text-terminal-muted italic">anon</span>`;
+
+                        let html = `
+                        <tr class="log-row border-b border-terminal-border/50 transition-colors ${r.error ? 'bg-red-950/10' : ''}">
+                            <td class="py-1.5 px-3 text-terminal-muted whitespace-nowrap">${escHtml(r.time)}</td>
+                            <td class="py-1.5 px-3 font-bold ${methodClass}">${escHtml(r.method)}</td>
+                            <td class="py-1.5 px-3 text-terminal-text max-w-xs truncate" title="${escHtml(r.path)}">${escHtml(r.path)}</td>
+                            <td class="py-1.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${statusClass}">${r.status}</span></td>
+                            <td class="py-1.5 px-3 text-terminal-muted">${escHtml(r.latency)}</td>
+                            <td class="py-1.5 px-3 text-terminal-muted">${escHtml(r.ip)}</td>
+                            <td class="py-1.5 px-3">${userCell}</td>
+                        </tr>`;
+                        if (r.error) {
+                            html += `<tr class="bg-red-950/20 border-b border-terminal-border/50">
+                                <td colspan="7" class="py-1 px-3 text-[10px] text-terminal-red">⚠ ${escHtml(r.error)}</td>
+                            </tr>`;
+                        }
+                        return html;
+                    }).join('');
+
+                    tbody.innerHTML = rows || '<tr><td colspan="7" class="text-center py-12 text-terminal-muted italic">Sin requests registrados...</td></tr>';
+
+                    // Update uptime
+                    if (data.stats && data.stats.Uptime) {
+                        const el = document.getElementById('uptime-display');
+                        if (el) el.textContent = data.stats.Uptime;
+                    }
+                })
+                .catch(console.error);
+        }
+
+        function escHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        // Start auto-refresh only on requests tab
+        const currentTab = new URLSearchParams(window.location.search).get('tab') || 'requests';
+        if (currentTab === 'requests') {
+            refreshTimer = setInterval(refreshRequests, 10000);
+        }
+    </script>
+
+    <!-- Panel del Chat General (Independiente para evitar restricciones de contenedor) -->
+    <div id="chat-widget-panel"
+         class="chat-hidden fixed z-50 flex flex-col overflow-hidden transition-all duration-200 bg-white text-slate-800 border border-slate-200 shadow-2xl rounded-2xl
+                bottom-[72px] left-2 right-2 w-auto h-[70vh] max-h-[500px]
+                md:bottom-[88px] md:right-5 md:left-auto md:w-80 md:h-[420px]">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between px-4 py-3 bg-slate-800 text-white flex-shrink-0 rounded-t-2xl">
+            <div class="flex items-center gap-2">
+                <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
+                <div>
+                    <span class="text-xs font-bold tracking-wide block leading-none" id="chat-panel-title">Chat Coordinación</span>
+                    <span class="text-[9px] text-slate-400 leading-none" id="chat-panel-subtitle">Comunicación Operadores</span>
+                </div>
+            </div>
+            <button onclick="closeChatWidget()" class="text-slate-300 hover:text-white transition-colors p-1 rounded" aria-label="Minimizar chat">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 15l-7-7-7 7"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="flex border-b border-slate-100 bg-slate-50 text-[10px] flex-shrink-0" id="chat-navigation-tabs">
+            <button type="button" class="flex-1 py-2 px-3 text-center font-bold border-b-2 border-sky-600 text-sky-600 focus:outline-none" id="tab-btn-general" onclick="switchChatTab('general')">
+                GENERAL
+            </button>
+            <button type="button" class="flex-1 py-2 px-3 text-center font-semibold text-slate-500 hover:text-slate-700 hover:bg-slate-100/50 border-b-2 border-transparent focus:outline-none flex items-center justify-center gap-1.5" id="tab-btn-privado" onclick="switchChatTab('privado')">
+                DIRECTO
+                <span id="chat-private-total-badge" class="hidden min-w-[14px] h-3.5 px-1 rounded-full bg-red-500 text-white text-[8px] font-extrabold flex items-center justify-center badge-pulse shadow"></span>
+            </button>
+        </div>
+
+        <!-- VISTA CHAT GENERAL -->
+        <div id="chat-general-view" class="flex-1 flex flex-col min-h-0">
+            <!-- Mensajes -->
+            <div class="flex-1 min-h-0 overflow-y-auto bg-slate-50"
+                 id="chat-mensajes-container"
+                 hx-get="/api/chat"
+                 hx-trigger="chatOpened from:body, every 8s"
+                 hx-swap="innerHTML">
+                <div class="p-6 text-center text-slate-400 italic text-xs">Cargando mensajes...</div>
+            </div>
+
+            <!-- Input -->
+            <div class="flex-shrink-0 p-3 border-t border-slate-100 bg-white">
+                <form hx-post="/api/chat"
+                      hx-target="#chat-mensajes-container"
+                      hx-swap="innerHTML"
+                      onsubmit="clearChatInput()"
+                      class="flex gap-2">
+                    <input type="text" name="mensaje" id="chat-widget-input" required autocomplete="off"
+                           placeholder="Escriba un mensaje..."
+                           class="flex-1 min-w-0 border border-slate-200 rounded-lg py-2 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-sky-400 bg-slate-50">
+                    <button type="submit"
+                            class="flex-shrink-0 px-3 py-2 rounded-lg text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 transition-colors">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- VISTA CHAT PRIVADO LISTA DE USUARIOS -->
+        <div id="chat-privado-list-view" class="flex-1 flex flex-col min-h-0 hidden bg-slate-50">
+            <div class="flex-1 min-h-0 overflow-y-auto p-2"
+                 id="chat-privado-usuarios-container"
+                 hx-get="/api/chat/privado/usuarios"
+                 hx-trigger="loadPrivateUsers from:body, every 10s"
+                 hx-swap="innerHTML">
+                <div class="p-6 text-center text-slate-400 italic text-xs">Cargando operadores...</div>
+            </div>
+        </div>
+
+        <!-- VISTA CHAT PRIVADO CONVERSACIÓN ACTIVA -->
+        <div id="chat-privado-chat-view" class="flex-1 flex flex-col min-h-0 hidden">
+            <!-- Header de conversación activa -->
+            <div class="flex items-center gap-2 px-3 py-1.5 bg-slate-100 border-b border-slate-200 flex-shrink-0">
+                <button type="button" class="text-slate-500 hover:text-slate-800 p-1 rounded hover:bg-slate-200/50" onclick="goBackToPrivateUsersList()">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div class="min-w-0">
+                    <span class="text-xs font-bold text-slate-800 block truncate leading-none" id="active-chat-user-name">Operador</span>
+                    <span class="text-[9px] text-slate-500 uppercase font-bold tracking-wide mt-0.5 block leading-none" id="active-chat-user-area">Área</span>
+                </div>
+            </div>
+
+            <!-- Contenedor de mensajes de chat privado -->
+            <div class="flex-1 min-h-0 overflow-y-auto bg-slate-50"
+                 id="chat-privado-mensajes-container">
+                <!-- Se carga vía HTMX al seleccionar un usuario -->
+            </div>
+
+            <!-- Input privado -->
+            <div class="flex-shrink-0 p-3 border-t border-slate-100 bg-white">
+                <form id="chat-privado-form"
+                      hx-post=""
+                      hx-target="#chat-privado-mensajes-container"
+                      hx-swap="innerHTML"
+                      onsubmit="clearPrivateChatInput()"
+                      class="flex gap-2">
+                    <input type="text" name="mensaje" id="chat-privado-input" required autocomplete="off"
+                           placeholder="Escriba un mensaje privado..."
+                           class="flex-1 min-w-0 border border-slate-200 rounded-lg py-2 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-sky-400 bg-slate-50">
+                    <button type="submit"
+                            class="flex-shrink-0 px-3 py-2 rounded-lg text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 transition-colors">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botón flotante Chat (Solo Desktop) -->
+    <div id="chat-widget" class="fixed bottom-5 right-5 z-50" style="width:56px;height:56px;">
+        <button id="chat-widget-btn"
+                onclick="toggleChatWidget()"
+                class="w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 text-white shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 relative border border-slate-700"
+                aria-label="Abrir chat">
+            <svg id="chat-icon-open" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <svg id="chat-icon-close" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 15l-7-7-7 7"/>
+            </svg>
+            <span id="chat-unread-badge"
+                  class="absolute -top-1 -right-1 hidden min-w-[20px] h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center badge-pulse shadow">
+            </span>
+        </button>
+    </div>
+
+    <!-- Script de control del chat widget -->
+    <script>
+        var chatIsOpen = false;
+        var chatUnreadCount = 0;
+        var activeChatUserId = null;
+        var privateChatPollInterval = null;
+        var activeTab = 'general';
+
+        function toggleChatWidget() {
+            if (chatIsOpen) {
+                closeChatWidget();
+            } else {
+                openChatWidget();
+            }
+        }
+
+        function openChatWidget() {
+            chatIsOpen = true;
+            var panel = document.getElementById('chat-widget-panel');
+            var iconOpen = document.getElementById('chat-icon-open');
+            var iconClose = document.getElementById('chat-icon-close');
+            
+            if (panel) {
+                panel.classList.remove('chat-hidden');
+                panel.classList.add('chat-visible');
+            }
+            if (iconOpen) iconOpen.classList.add('hidden');
+            if (iconClose) iconClose.classList.remove('hidden');
+            
+            clearUnreadBadge();
+            fetch('/api/chat/mark-read', {method: 'POST'}).catch(function(){});
+            switchChatTab(activeTab);
+        }
+
+        function closeChatWidget() {
+            chatIsOpen = false;
+            stopPrivateChatPolling();
+            var panel = document.getElementById('chat-widget-panel');
+            var iconOpen = document.getElementById('chat-icon-open');
+            var iconClose = document.getElementById('chat-icon-close');
+            
+            if (panel) {
+                panel.classList.remove('chat-visible');
+                panel.classList.add('chat-hidden');
+            }
+            if (iconOpen) iconOpen.classList.remove('hidden');
+            if (iconClose) iconClose.classList.add('hidden');
+        }
+
+        function clearChatInput() {
+            setTimeout(function() {
+                var el = document.getElementById('chat-widget-input');
+                if (el) el.value = '';
+            }, 50);
+        }
+
+        function clearUnreadBadge() {
+            chatUnreadCount = 0;
+            var badge = document.getElementById('chat-unread-badge');
+            if (badge) {
+                badge.classList.add('hidden');
+                badge.textContent = '';
+            }
+        }
+
+        function setUnreadBadge(count) {
+            if (chatIsOpen) return;
+            chatUnreadCount = count;
+            var badge = document.getElementById('chat-unread-badge');
+            var text = count > 99 ? '99+' : count;
+            
+            if (count > 0) {
+                if (badge) {
+                    badge.textContent = text;
+                    badge.classList.remove('hidden');
+                }
+            } else {
+                if (badge) badge.classList.add('hidden');
+            }
+        }
+
+        function switchChatTab(tab) {
+            activeTab = tab;
+            var tabGen = document.getElementById('tab-btn-general');
+            var tabPriv = document.getElementById('tab-btn-privado');
+            var viewGen = document.getElementById('chat-general-view');
+            var viewPrivList = document.getElementById('chat-privado-list-view');
+            var viewPrivChat = document.getElementById('chat-privado-chat-view');
+
+            if (tab === 'general') {
+                tabGen.className = "flex-1 py-2 px-3 text-center font-bold border-b-2 border-sky-600 text-sky-600 focus:outline-none";
+                tabPriv.className = "flex-1 py-2 px-3 text-center font-semibold text-slate-500 hover:text-slate-700 hover:bg-slate-100/50 border-b-2 border-transparent focus:outline-none flex items-center justify-center gap-1.5";
+                
+                viewGen.classList.remove('hidden');
+                viewPrivList.classList.add('hidden');
+                viewPrivChat.classList.add('hidden');
+                
+                stopPrivateChatPolling();
+                
+                document.getElementById('chat-panel-title').textContent = "Chat Coordinación";
+                document.getElementById('chat-panel-subtitle').textContent = "Comunicación Operadores";
+                
+                const genContainer = document.getElementById('chat-mensajes-container');
+                if (genContainer) {
+                    delete genContainer.dataset.initialized;
+                }
+                
+                htmx.trigger(document.body, 'chatOpened');
+                
+                var input = document.getElementById('chat-widget-input');
+                if (input) setTimeout(function() { input.focus(); }, 150);
+            } else {
+                tabGen.className = "flex-1 py-2 px-3 text-center font-semibold text-slate-500 hover:text-slate-700 hover:bg-slate-100/50 border-b-2 border-transparent focus:outline-none";
+                tabPriv.className = "flex-1 py-2 px-3 text-center font-bold border-b-2 border-sky-600 text-sky-600 focus:outline-none flex items-center justify-center gap-1.5";
+                
+                viewGen.classList.add('hidden');
+                
+                if (activeChatUserId) {
+                    viewPrivChat.classList.remove('hidden');
+                    viewPrivList.classList.add('hidden');
+                    
+                    document.getElementById('chat-panel-title').textContent = "Chat Privado";
+                    document.getElementById('chat-panel-subtitle').textContent = "Mensaje Directo";
+                    
+                    startPrivateChatPolling(activeChatUserId);
+                    
+                    var input = document.getElementById('chat-privado-input');
+                    if (input) setTimeout(function() { input.focus(); }, 150);
+                } else {
+                    viewPrivList.classList.remove('hidden');
+                    viewPrivChat.classList.add('hidden');
+                    
+                    document.getElementById('chat-panel-title').textContent = "Contactos";
+                    document.getElementById('chat-panel-subtitle').textContent = "Seleccione un Operador";
+                    
+                    htmx.trigger(document.body, 'loadPrivateUsers');
+                }
+            }
+        }
+
+        function openPrivateConversation(userId, userName, userArea) {
+            activeChatUserId = userId;
+            
+            document.getElementById('active-chat-user-name').textContent = userName;
+            document.getElementById('active-chat-user-area').textContent = userArea;
+            document.getElementById('chat-panel-title').textContent = "Chat Privado";
+            document.getElementById('chat-panel-subtitle').textContent = "Mensaje Directo";
+            
+            var form = document.getElementById('chat-privado-form');
+            form.setAttribute('hx-post', '/api/chat/privado/' + userId);
+            htmx.process(form);
+            
+            document.getElementById('chat-privado-list-view').classList.add('hidden');
+            document.getElementById('chat-privado-chat-view').classList.remove('hidden');
+            document.getElementById('chat-navigation-tabs').classList.add('hidden');
+            
+            const privContainer = document.getElementById('chat-privado-mensajes-container');
+            if (privContainer) {
+                delete privContainer.dataset.initialized;
+            }
+            
+            loadPrivateMessages(userId);
+            startPrivateChatPolling(userId);
+            
+            var input = document.getElementById('chat-privado-input');
+            if (input) setTimeout(function() { input.focus(); }, 150);
+        }
+
+        // Estilos custom para chat flotante en el panel dev que usa fondo oscuro
+        (function applyDarkThemeStyles() {
+            var css = `
+                #chat-widget-panel {
+                    color: #0f172a !important; /* Asegurar que la tipografía del chat sea oscura para que contraste con el fondo blanco del widget */
+                }
+            `;
+            var style = document.createElement('style');
+            style.appendChild(document.createTextNode(css));
+            document.head.appendChild(style);
+        })();
+
+        function goBackToPrivateUsersList() {
+            activeChatUserId = null;
+            stopPrivateChatPolling();
+            
+            document.getElementById('chat-panel-title').textContent = "Contactos";
+            document.getElementById('chat-panel-subtitle').textContent = "Seleccione un Operador";
+            
+            document.getElementById('chat-navigation-tabs').classList.remove('hidden');
+            
+            document.getElementById('chat-privado-chat-view').classList.add('hidden');
+            document.getElementById('chat-privado-list-view').classList.remove('hidden');
+            
+            htmx.trigger(document.body, 'loadPrivateUsers');
+            fetch('/api/chat/unread-count-json')
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    var privateBadge = document.getElementById('chat-private-total-badge');
+                    if (privateBadge) {
+                        var pCount = data.private_count || 0;
+                        if (pCount > 0) {
+                            privateBadge.textContent = pCount > 99 ? '99+' : pCount;
+                            privateBadge.classList.remove('hidden');
+                        } else {
+                            privateBadge.classList.add('hidden');
+                            privateBadge.textContent = '';
+                        }
+                    }
+                }).catch(function() {});
+        }
+
+        function loadPrivateMessages(userId) {
+            var container = document.getElementById('chat-privado-mensajes-container');
+            if (!container) return;
+            htmx.ajax('GET', '/api/chat/privado/' + userId, {target: '#chat-privado-mensajes-container', swap: 'innerHTML'});
+        }
+
+        function startPrivateChatPolling(userId) {
+            stopPrivateChatPolling();
+            privateChatPollInterval = setInterval(function() {
+                loadPrivateMessages(userId);
+            }, 6000);
+        }
+
+        function stopPrivateChatPolling() {
+            if (privateChatPollInterval) {
+                clearInterval(privateChatPollInterval);
+                privateChatPollInterval = null;
+            }
+        }
+
+        function clearPrivateChatInput() {
+            setTimeout(function() {
+                var el = document.getElementById('chat-privado-input');
+                if (el) el.value = '';
+            }, 50);
+        }
+
+        document.addEventListener('htmx:beforeSwap', function(evt) {
+            const targetId = evt.detail.target.id;
+            if (targetId === 'chat-privado-mensajes-container' || targetId === 'chat-mensajes-container') {
+                const container = evt.detail.target;
+                // If scroll is near the bottom (within 80px), flag wasAtBottom as true
+                const wasAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 80;
+                container.dataset.wasAtBottom = wasAtBottom ? "true" : "false";
+            }
+        });
+
+        document.addEventListener('htmx:afterSwap', function(evt) {
+            const targetId = evt.detail.target.id;
+            if (targetId === 'chat-privado-mensajes-container' || targetId === 'chat-mensajes-container') {
+                const container = evt.detail.target;
+                if (container.dataset.wasAtBottom === "true" || !container.dataset.initialized) {
+                    container.scrollTop = container.scrollHeight;
+                    container.dataset.initialized = "true";
+                }
+            }
+        });
+
+        (function pollUnread() {
+            setInterval(function() {
+                fetch('/api/chat/unread-count-json')
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (!chatIsOpen) {
+                            setUnreadBadge(data.count || 0);
+                        } else {
+                            clearUnreadBadge();
+                        }
+                        
+                        var privateBadge = document.getElementById('chat-private-total-badge');
+                        if (privateBadge) {
+                            var pCount = data.private_count || 0;
+                            if (pCount > 0) {
+                                privateBadge.textContent = pCount > 99 ? '99+' : pCount;
+                                privateBadge.classList.remove('hidden');
+                            } else {
+                                privateBadge.classList.add('hidden');
+                                privateBadge.textContent = '';
+                            }
+                        }
+                    })
+                    .catch(function() {});
+            }, 10000);
+        })();
+
+        document.addEventListener('DOMContentLoaded', function() {
+            fetch('/api/chat/unread-count-json')
+                .then(function(r) { return r.json(); })
+                .then(function(data) { 
+                    setUnreadBadge(data.count || 0); 
+                    
+                    var privateBadge = document.getElementById('chat-private-total-badge');
+                    if (privateBadge) {
+                        var pCount = data.private_count || 0;
+                        if (pCount > 0) {
+                            privateBadge.textContent = pCount > 99 ? '99+' : pCount;
+                            privateBadge.classList.remove('hidden');
+                        } else {
+                            privateBadge.classList.add('hidden');
+                            privateBadge.textContent = '';
+                        }
+                    }
+                })
+                .catch(function() {});
+        });
+    </script>
+
+</body>
+</html>

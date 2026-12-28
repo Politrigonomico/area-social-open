@@ -1,0 +1,562 @@
+<div class="max-w-7xl mx-auto space-y-6 px-4">
+
+    <!-- Encabezado de la Ficha -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-6 rounded-xl shadow-sm border border-slate-200 gap-4">
+        <div>
+            <div class="flex items-center space-x-3">
+                <span class="p-2 bg-rose-50 text-rose-600 rounded-lg">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                </span>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">{{.Ficha.Persona.Nombre}} {{.Ficha.Persona.Apellido}}</h2>
+                    <p class="text-sm text-slate-500">Expediente de Asistencia Social / Género</p>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2">
+            <a href="/genero/inicio" class="text-sm font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-lg border border-slate-300 transition-colors">
+                &larr; Volver al Módulo
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Columna Izquierda: Información de Contacto y Formulario Judicial/Riesgo -->
+        <div class="lg:col-span-1 space-y-6">
+
+            <!-- Ficha de Datos Personales (Read-only) -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2.5 mb-3 flex items-center">
+                    <svg class="mr-2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 014 0" />
+                    </svg>
+                    Datos del Beneficiario
+                </h3>
+                <div class="space-y-2.5 text-sm">
+                    <div>
+                        <span class="text-slate-500 block text-xs">Documento Nacional de Identidad</span>
+                        <strong class="text-slate-800">{{.Ficha.Persona.DNI}}</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-500 block text-xs">Teléfono de Contacto</span>
+                        <strong class="text-slate-800">{{if .Ficha.Persona.Telefono}}{{.Ficha.Persona.Telefono}}{{else}}No especificado{{end}}</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-500 block text-xs">Dirección de Domicilio</span>
+                        <strong class="text-slate-800">{{if .Ficha.Persona.Direccion}}{{.Ficha.Persona.Direccion}}{{else}}No especificada{{end}}</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-500 block text-xs">Correo Electrónico</span>
+                        <strong class="text-slate-800">{{if .Ficha.Persona.Email}}{{.Ficha.Persona.Email}}{{else}}No especificado{{end}}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Habilitación Asistencia Directa -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200" id="seccion-habilitar-container">
+                <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2.5 mb-3 flex items-center">
+                    <svg class="mr-2 h-4 w-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                    Habilitar Entrega de Insumos
+                </h3>
+                {{if .Ficha.Persona.HabilitadoAsistencia}}
+                <div class="bg-green-50 border border-green-200 text-green-800 p-4 rounded-xl shadow-sm space-y-1">
+                    <div class="flex items-center space-x-2">
+                        <svg class="h-5 w-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span class="font-bold text-xs">✓ Habilitado para Asistencia Directa</span>
+                    </div>
+                    <p class="text-[11px]"><strong>Motivo:</strong> {{.Ficha.Persona.MotivoHabilitacion}}</p>
+                    <p class="text-[10px] text-slate-400">Habilitado por {{.Ficha.Persona.HabilitadoPor}}</p>
+                </div>
+                {{else if .FamiliarHabilitado}}
+                <div class="bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-xl shadow-sm space-y-1 text-xs">
+                    <div class="font-bold flex items-center space-x-1.5">
+                        <svg class="h-4 w-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <span>Habilitación Existente en Grupo</span>
+                    </div>
+                    <p>La persona asociada al grupo familiar: <strong>"{{.FamiliarHabilitado}}"</strong> ya tiene habilitado el retiro de mercadería.</p>
+                </div>
+                {{else}}
+                <form hx-post="/api/v1/personas/{{.Ficha.Persona.DNI}}/habilitar"
+                      hx-target="#seccion-habilitar-container"
+                      hx-swap="innerHTML"
+                      class="space-y-3">
+                    <p class="text-xs text-slate-500">Habilite a este beneficiario para que pueda retirar productos alimenticios o insumos desde el depósito de Asistencia Directa.</p>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Motivo / Justificación</label>
+                        <input type="text" name="motivo" required placeholder="Ej: Situación crítica familiar" 
+                               class="w-full text-xs border-slate-300 border rounded-lg p-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-slate-50">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-lg border border-emerald-700 text-xs flex items-center justify-center space-x-1.5 transition-colors">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Habilitar Retiro</span>
+                    </button>
+                </form>
+                {{end}}
+            </div>
+
+            <!-- Formulario de Configuración de Expediente / Riesgo / Judicial -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2.5 mb-4 flex items-center">
+                    <svg class="mr-2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    Ficha Técnica de Caso
+                </h3>
+                
+                <!-- Feedback Div for HTMX messages -->
+                <div id="resultado-guardado-ficha"></div>
+
+                <form hx-post="/genero/ficha/{{.Ficha.Persona.DNI}}/update" 
+                      hx-target="#resultado-guardado-ficha" 
+                      hx-swap="innerHTML"
+                      class="space-y-4">
+                    
+                    <!-- Estado de Caso -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Estado de Caso</label>
+                        <select name="estado_caso" class="w-full text-sm border-slate-300 rounded-lg p-2 bg-slate-50 border focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                            <option value="Activo" {{if eq .Ficha.EstadoCaso "Activo"}}selected{{end}}>Activo</option>
+                            <option value="En Seguimiento" {{if eq .Ficha.EstadoCaso "En Seguimiento"}}selected{{end}}>En Seguimiento</option>
+                            <option value="Cerrado" {{if eq .Ficha.EstadoCaso "Cerrado"}}selected{{end}}>Cerrado</option>
+                        </select>
+                    </div>
+
+                    <!-- Nivel de Riesgo -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nivel de Riesgo Evaluado</label>
+                        <select name="nivel_riesgo" class="w-full text-sm border-slate-300 rounded-lg p-2 bg-slate-50 border focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                            <option value="No Definido" {{if eq .Ficha.NivelRiesgo "No Definido"}}selected{{end}}>No Definido</option>
+                            <option value="Bajo" {{if eq .Ficha.NivelRiesgo "Bajo"}}selected{{end}}>Bajo</option>
+                            <option value="Medio" {{if eq .Ficha.NivelRiesgo "Medio"}}selected{{end}}>Medio</option>
+                            <option value="Alto" {{if eq .Ficha.NivelRiesgo "Alto"}}selected{{end}}>Alto</option>
+                        </select>
+                    </div>
+
+                    <!-- Tipificación de Violencia (Art. 5 Ley 26.485) -->
+                    <div class="border border-rose-100 bg-rose-50/40 rounded-lg p-3">
+                        <label class="block text-xs font-bold text-rose-800 mb-2 uppercase tracking-wide">Tipo de Violencia Detectada</label>
+                        <p class="text-[10px] text-slate-500 mb-2.5 leading-snug">Tipificación conforme al Art. 5 de la Ley 26.485 de Protección Integral a las Mujeres. Marque todas las modalidades que correspondan.</p>
+                        <div class="grid grid-cols-1 gap-1.5">
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="violencia_fisica" value="true" {{if .Ficha.ViolenciaFisica}}checked{{end}} class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                <span>Física</span>
+                            </label>
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="violencia_psicologica" value="true" {{if .Ficha.ViolenciaPsicologica}}checked{{end}} class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                <span>Psicológica</span>
+                            </label>
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="violencia_economica" value="true" {{if .Ficha.ViolenciaEconomica}}checked{{end}} class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                <span>Económica y Patrimonial</span>
+                            </label>
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="violencia_sexual" value="true" {{if .Ficha.ViolenciaSexual}}checked{{end}} class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                <span>Sexual</span>
+                            </label>
+                            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="violencia_digital" value="true" {{if .Ficha.ViolenciaDigital}}checked{{end}} class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                <span>Digital <span class="text-[9px] text-slate-400">(Ley 27.736 — Olimpia)</span></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Tiene Denuncia Formal -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">¿Posee Denuncia Formal?</label>
+                        <select name="tiene_denuncia" class="w-full text-sm border-slate-300 rounded-lg p-2 bg-slate-50 border focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                            <option value="false" {{if not .Ficha.TieneDenuncia}}selected{{end}}>No</option>
+                            <option value="true" {{if .Ficha.TieneDenuncia}}selected{{end}}>Sí, posee denuncia radicada</option>
+                        </select>
+                    </div>
+
+                    <!-- Detalles Judiciales -->
+                    <div class="border-t border-slate-100 pt-3 space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Juzgado Interviniente</label>
+                            <input type="text" name="juzgado_interviniente" value="{{.Ficha.JuzgadoInterviniente}}" placeholder="Ej: Fiscalía de Violencia de Género N° 3" class="w-full text-sm border-slate-300 border rounded-lg p-2 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nro. de Expediente / Causa</label>
+                            <input type="text" name="nro_expediente" value="{{.Ficha.NroExpediente}}" placeholder="Ej: EXP-99882/2026" class="w-full text-sm border-slate-300 border rounded-lg p-2 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Medidas Cautelares -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Medidas Cautelares Activas</label>
+                        <textarea name="medidas_cautelares" rows="2" placeholder="Ej: Restricción de acercamiento perimetral de 200m y cese de hostigamiento." class="w-full text-sm border-slate-300 border rounded-lg p-2 focus:ring-2 focus:ring-rose-500 focus:outline-none">{{.Ficha.MedidasCautelares}}</textarea>
+                    </div>
+
+                    <!-- Observaciones Técnicas de Riesgo -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Diagnóstico / Informe de Vulnerabilidad</label>
+                        <textarea name="observaciones_riesgo" rows="3" placeholder="Evaluación psicológica inicial o factores ambientales de riesgo..." class="w-full text-sm border-slate-300 border rounded-lg p-2 focus:ring-2 focus:ring-rose-500 focus:outline-none">{{.Ficha.ObservacionesRiesgo}}</textarea>
+                    </div>
+
+                    <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-4 rounded-lg transition-colors border border-rose-700 text-sm flex items-center justify-center space-x-2">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                        </svg>
+                        <span>Guardar Cambios de Ficha</span>
+                    </button>
+                </form>
+            </div>
+
+        </div>
+
+        <!-- Columna Derecha: Historial de Entrevistas y Carga de Nueva Entrevista -->
+        <div class="lg:col-span-2 space-y-6">
+
+            <!-- Formulario Nueva Entrevista -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2.5 mb-4 flex items-center">
+                    <svg class="mr-2 h-4 w-4 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.11" />
+                    </svg>
+                    Registrar Nueva Entrevista / Intervención Profesional
+                </h3>
+
+                <form hx-post="/genero/ficha/{{.Ficha.Persona.DNI}}/entrevistas/nueva" 
+                      hx-target="#listado-entrevistas" 
+                      hx-swap="innerHTML"
+                      hx-on::after-request="this.reset()"
+                      class="space-y-4">
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Profesional a Cargo</label>
+                            <div class="space-y-2">
+                                <select name="profesional_id" id="prof-select-genero" onchange="toggleProfesonalCustom('genero')"
+                                        class="w-full text-sm border-slate-300 border rounded-lg p-2 focus:ring-2 focus:ring-rose-500 focus:outline-none bg-slate-50">
+                                    <option value="">-- Selecciona profesional --</option>
+                                    {{range .Profesionales}}
+                                    <option value="{{.ID}}" {{if eq .ID $.UserProfesionalID}}selected{{end}}>{{.Nombre}}{{if .Titulo}} ({{.Titulo}}){{end}}</option>
+                                    {{end}}
+                                    <option value="custom">Otro (escribir nombre)</option>
+                                </select>
+                                <input type="text" name="profesional" placeholder="Nombre del profesional"
+                                       id="prof-custom-genero"
+                                       class="w-full text-sm border-slate-300 border rounded-lg p-2 focus:ring-2 focus:ring-rose-500 focus:outline-none bg-slate-50 hidden">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha de la Entrevista</label>
+                            <input type="date" name="fecha" value="{{now | date "2006-01-02"}}" class="w-full text-sm border-slate-300 border rounded-lg p-2 focus:ring-2 focus:ring-rose-500 focus:outline-none bg-slate-50">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Relato del Suceso o Sesión</label>
+                        <textarea name="relato" rows="4" required placeholder="Relatar de forma cronológica el motivo de la consulta, los hechos narrados y la condición actual..." class="w-full text-sm border-slate-300 border rounded-lg p-2.5 focus:ring-2 focus:ring-rose-500 focus:outline-none"></textarea>
+                    </div>
+
+                     <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Intervención / Acciones Realizadas</label>
+                        <textarea name="intervencion" rows="2" placeholder="Ej: Derivación al centro de salud local, articulación con el juzgado de paz, contención telefónica..." class="w-full text-sm border-slate-300 border rounded-lg p-2.5 focus:ring-2 focus:ring-rose-500 focus:outline-none"></textarea>
+                    </div>
+
+                    <!-- Campo de Firma Electrónica -->
+                    <div class="space-y-3">
+                        <label class="flex items-center space-x-2 text-xs font-semibold text-slate-700">
+                            <input type="checkbox" id="requiere_firma_genero" name="requiere_firma" value="true" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500" onchange="toggleFirmaCanvasGenero(this.checked)">
+                            <span>¿Requiere firma del beneficiario/tutor?</span>
+                        </label>
+
+                        <div id="contenedor-firma-genero" class="hidden border border-slate-200 rounded-xl bg-slate-50 p-4 space-y-3 shadow-inner">
+                            <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Firma Digital del Beneficiario/Tutor</span>
+                            
+                            <div class="relative w-full bg-white border border-slate-200 rounded-lg overflow-hidden" style="height: 180px;">
+                                <canvas id="canvas-firma-genero" class="absolute inset-0 w-full h-full cursor-crosshair touch-none"></canvas>
+                            </div>
+
+                            <div class="flex justify-between items-center">
+                                <button type="button" onclick="limpiarLienzoGenero()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg border border-slate-300 transition-colors">
+                                    Limpiar Firma
+                                </button>
+                                <span class="text-[10px] text-slate-400">Dibuje con el dedo o lápiz óptico</span>
+                            </div>
+
+                            <input type="hidden" id="firma_base64_genero" name="firma_base64" value="">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 px-6 rounded-lg transition-colors border border-rose-700 text-sm flex items-center space-x-2">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            <span>Agregar al Expediente</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Listado de Entrevistas -->
+            <div class="space-y-4">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center">
+                    <svg class="mr-2 h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    Historial de Intervenciones y Sesiones Clínicas/Sociales
+                </h3>
+
+                <div id="listado-entrevistas" class="space-y-4 max-h-[600px] overflow-y-auto pr-1">
+                    {{if .Entrevistas}}
+                        {{range .Entrevistas}}
+                        <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-3 relative shadow-sm hover:border-rose-300 transition-colors">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <span class="text-sm font-semibold text-slate-800">{{.Fecha.Format "02/01/2006"}}</span>
+                                    <p class="text-xs text-slate-500">Fecha de Registro: {{.CreatedAt.Format "02/01/2006 15:04"}}</p>
+                                </div>
+                                <div class="flex flex-col items-end space-y-1">
+                                    <span class="text-xs font-bold bg-rose-50 text-rose-700 px-3 py-1 rounded-full border border-rose-100">
+                                        Prof. {{.Profesional}}
+                                    </span>
+                                    <a href="/tecnico/informes/imprimir/genero/{{.ID}}" target="_blank" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-300 transition-all flex items-center space-x-1">
+                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                        </svg>
+                                        <span>Imprimir</span>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="text-sm text-slate-700 bg-slate-50/50 p-3 rounded-lg border border-slate-100">
+                                <strong class="block text-xs text-slate-500 mb-1">Relato del Suceso / Sesión:</strong>
+                                {{.Relato}}
+                            </div>
+                            {{if .Intervencion}}
+                            <div class="text-sm text-slate-700 bg-rose-50/30 p-3 rounded-lg border border-rose-100/50">
+                                <strong class="block text-xs text-rose-600 mb-1">Intervención Realizada:</strong>
+                                {{.Intervencion}}
+                            </div>
+                            {{end}}
+                            {{if and .RequiereFirma .FirmaRuta}}
+                            <div class="mt-2 p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
+                                <div class="flex items-center text-emerald-600 font-bold space-x-1">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                    </svg>
+                                    <span>✓ Con firma electrónica/ológrafa</span>
+                                </div>
+                                <div class="text-[10px] text-slate-500 font-mono select-all truncate" title="{{.HashIntegridad}}">Hash: {{.HashIntegridad}}</div>
+                            </div>
+                            {{end}}
+                        </div>
+                        {{end}}
+                    {{else}}
+                        <div class="bg-slate-50 text-center py-10 text-slate-500 text-sm border border-dashed border-slate-200 rounded-xl">
+                            No se han registrado sesiones técnicas para esta persona. Utilice el formulario superior para añadir el primer reporte.
+                        </div>
+                    {{end}}
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Fila: Documentación y Archivos Adjuntos -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+        
+        <!-- Listado de Documentos -->
+        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-200 hover:shadow-md">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center space-x-2">
+                <span class="p-1.5 bg-emerald-600 text-white rounded-lg">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </span>
+                <h3 class="text-base font-bold text-slate-800">Documentación del Expediente</h3>
+            </div>
+            
+            <div class="p-6" id="documentos-lista-container">
+                {{template "components/documentos_list" .}}
+            </div>
+        </div>
+
+        <!-- Formulario Cargar Documento -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-200 hover:shadow-md">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center space-x-2">
+                <span class="p-1.5 bg-emerald-600 text-white rounded-lg">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                </span>
+                <h3 class="text-base font-bold text-slate-800">Agregar Archivo a Expediente</h3>
+            </div>
+            
+            <form hx-post="/api/v1/personas/{{.Persona.DNI}}/documentos" 
+                  hx-target="#documentos-lista-container"
+                  hx-swap="innerHTML"
+                  enctype="multipart/form-data"
+                  class="p-6 space-y-4"
+                  id="form-upload-documento"
+                  onsubmit="setTimeout(function(){ 
+                      document.getElementById('doc-nombre').value = ''; 
+                      document.getElementById('doc-archivo').value = ''; 
+                      document.getElementById('file-chosen-text').textContent = 'Elige un archivo o arrástralo aquí';
+                  }, 100);">
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Descripción / Nombre del Documento</label>
+                    <input type="text" name="nombre" id="doc-nombre" required placeholder="Ej: Denuncia Juzgado de Familia o Copia DNI"
+                           class="block w-full border border-slate-300 rounded-xl py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-base sm:text-sm text-slate-800 font-medium">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Seleccionar Archivo (PDF, Imágenes, etc.)</label>
+                    <div class="relative border-2 border-dashed border-slate-200 rounded-xl p-4 bg-slate-50/50 hover:bg-slate-50 transition-colors flex flex-col items-center justify-center">
+                        <input type="file" name="archivo" id="doc-archivo" required
+                               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                        <svg class="h-8 w-8 text-slate-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <span class="text-xs font-bold text-slate-600 text-center" id="file-chosen-text">Elige un archivo o arrástralo aquí</span>
+                        <span class="text-[10px] text-slate-400 mt-1">Máx. 10MB</span>
+                    </div>
+                </div>
+
+                <button type="submit"
+                        class="w-full inline-flex justify-center items-center py-3 px-4 border border-transparent rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md transition-all mt-2">
+                    Subir y Comprimir
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        (function() {
+            const input = document.getElementById('doc-archivo');
+            if (input) {
+                input.addEventListener('change', function(e) {
+                    const fileName = e.target.files[0]?.name || 'Elige un archivo o arrástralo aquí';
+                    const text = document.getElementById('file-chosen-text');
+                    if (text) text.textContent = fileName;
+                });
+            }
+        })();
+    </script>
+
+</div>
+
+<script>
+    let canvasGen, ctxGen, drawingGen = false;
+
+    function toggleFirmaCanvasGenero(show) {
+        const container = document.getElementById('contenedor-firma-genero');
+        if (show) {
+            container.classList.remove('hidden');
+            setTimeout(initCanvasGenero, 100);
+        } else {
+            container.classList.add('hidden');
+            document.getElementById('firma_base64_genero').value = '';
+        }
+    }
+
+    function initCanvasGenero() {
+        canvasGen = document.getElementById('canvas-firma-genero');
+        if (!canvasGen) return;
+        ctxGen = canvasGen.getContext('2d');
+        
+        const rect = canvasGen.getBoundingClientRect();
+        canvasGen.width = rect.width;
+        canvasGen.height = rect.height;
+
+        ctxGen.strokeStyle = "#1e1b4b";
+        ctxGen.lineWidth = 3.5;
+        ctxGen.lineCap = "round";
+        ctxGen.lineJoin = "round";
+
+        canvasGen.addEventListener('mousedown', startDrawingGen);
+        canvasGen.addEventListener('mousemove', drawGen);
+        canvasGen.addEventListener('mouseup', stopDrawingGen);
+        canvasGen.addEventListener('mouseleave', stopDrawingGen);
+
+        canvasGen.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            startDrawingGen({ clientX: touch.clientX, clientY: touch.clientY });
+        });
+        canvasGen.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            drawGen({ clientX: touch.clientX, clientY: touch.clientY });
+        });
+        canvasGen.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            stopDrawingGen();
+        });
+    }
+
+    function getMousePosGen(e) {
+        const rect = canvasGen.getBoundingClientRect();
+        return {
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top
+        };
+    }
+
+    function startDrawingGen(e) {
+        drawingGen = true;
+        const pos = getMousePosGen(e);
+        ctxGen.beginPath();
+        ctxGen.moveTo(pos.x, pos.y);
+    }
+
+    function drawGen(e) {
+        if (!drawingGen) return;
+        const pos = getMousePosGen(e);
+        ctxGen.lineTo(pos.x, pos.y);
+        ctxGen.stroke();
+    }
+
+    function stopDrawingGen() {
+        if (!drawingGen) return;
+        drawingGen = false;
+        const dataUrl = canvasGen.toDataURL('image/png');
+        document.getElementById('firma_base64_genero').value = dataUrl;
+    }
+
+    function limpiarLienzoGenero() {
+        if (!canvasGen) return;
+        ctxGen.clearRect(0, 0, canvasGen.width, canvasGen.height);
+        document.getElementById('firma_base64_genero').value = '';
+    }
+
+    // Clean form hooks to reset signature on HTMX success
+    document.addEventListener("htmx:afterRequest", function(evt) {
+        // If form submitted to add interview, clean canvas and checkbox
+        if (evt.detail.pathInfo.requestPath.indexOf("/entrevistas/nueva") !== -1) {
+            const chk = document.getElementById('requiere_firma_genero');
+            if (chk) {
+                chk.checked = false;
+                toggleFirmaCanvasGenero(false);
+            }
+        }
+    });
+
+    // Toggle custom professional input when "Otro" is selected
+    function toggleProfesonalCustom(area) {
+        const select = document.getElementById(`prof-select-${area}`);
+        const customInput = document.getElementById(`prof-custom-${area}`);
+        if (!select || !customInput) return;
+        if (select.value === 'custom') {
+            customInput.classList.remove('hidden');
+            customInput.focus();
+        } else {
+            customInput.classList.add('hidden');
+        }
+    }
+</script>

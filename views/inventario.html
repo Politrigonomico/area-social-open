@@ -1,0 +1,212 @@
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h3 class="text-xl font-bold text-slate-900">Módulo de Inventario y Almacén</h3>
+            <p class="text-sm text-slate-500">Supervise existencias de mercadería y cargue stock directo de insumos.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button"
+                    onclick="document.getElementById('modal-articulo').classList.remove('hidden')"
+                    class="inline-flex items-center px-4 py-3 border border-transparent rounded-md text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 shadow-sm transition-all duration-150">
+                <svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Nuevo Artículo
+            </button>
+            <button type="button"
+                    onclick="document.getElementById('modal-subsidio').classList.remove('hidden')"
+                    class="inline-flex items-center px-4 py-3 border border-transparent rounded-md text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-all duration-150">
+                <svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Nuevo Tipo de Subsidio
+            </button>
+        </div>
+    </div>
+
+    <!-- Tabla de Existencias -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+                <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider text-xs">
+                    <tr>
+                        <th class="px-6 py-3.5 text-left">ID</th>
+                        <th class="px-6 py-3.5 text-left">Insumo / Nombre</th>
+                        <th class="px-6 py-3.5 text-left">Categoría</th>
+                        <th class="px-6 py-3.5 text-right">Stock Actual</th>
+                        <th class="px-6 py-3.5 text-center">Estado Alerta</th>
+                        <th class="px-6 py-3.5 text-right">Acciones de Carga</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white text-slate-700 font-medium">
+                    {{range $index, $art := .Articulos}}
+                    <tr class="hover:bg-slate-50/50">
+                        <td class="px-6 py-4 font-mono text-slate-400 number-col">#{{add $index 1}}</td>
+                        <td class="px-6 py-4 text-slate-900">
+                            <div class="font-bold text-base">{{$art.Nombre}}</div>
+                            {{if or (gt $art.MontoAbonado 0.0) (gt $art.MontoSubsidio 0.0)}}
+                            <div class="text-xs text-emerald-600 font-semibold mt-0.5">
+                                Subsidio: Beneficiario paga ${{printf "%.2f" $art.MontoAbonado}} / Comuna cubre ${{printf "%.2f" $art.MontoSubsidio}}
+                            </div>
+                            {{end}}
+                        </td>
+                        <td class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            <span class="px-2 py-1 bg-slate-100 border border-slate-200 rounded">
+                                {{$art.Categoria}}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-right font-mono text-lg font-extrabold text-slate-900">{{$art.StockActual}}</td>
+                        <td class="px-6 py-4 text-center">
+                            {{if lte $art.StockActual 10}}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">
+                                Crítico (Bajo)
+                            </span>
+                            {{else if lte $art.StockActual 50}}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                                Monitorear Stock
+                            </span>
+                            {{else}}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">
+                                Estable (Suficiente)
+                            </span>
+                            {{end}}
+                        </td>
+                        <td class="px-6 py-4"><div class="flex flex-wrap items-center justify-end gap-2">
+                            <!-- Botón y mini form inline para cargar stock con confirmación y opción de restar -->
+                            <form action="/api/inventario/cargar" method="POST" class="inline-flex items-center space-x-2"
+                                   onsubmit="const opLabel = this.operacion.value === 'restar' ? 'RESTAR (corregir stock)' : 'SUMAR (cargar stock)'; return confirm(`¿Confirmar operación?\nSe procederá a ${opLabel} ${this.cantidad.value} unidades del artículo: &quot;{{$art.Nombre}}&quot;.`);">
+                                <input type="hidden" name="id" value="{{$art.ID}}">
+                                <select name="operacion" class="border border-slate-300 rounded px-1.5 py-1 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-primary-500 bg-white text-slate-700">
+                                    <option value="sumar" class="text-green-600 font-bold">+ Sumar</option>
+                                    <option value="restar" class="text-red-600 font-bold">- Restar</option>
+                                </select>
+                                <input type="number" name="cantidad" min="1" value="10" required
+                                       class="w-16 border border-slate-300 rounded px-2 py-1 text-xs text-center font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                                <button type="submit"
+                                        class="inline-flex items-center px-3 py-1.5 border border-transparent rounded text-xs font-bold text-white bg-primary-900 hover:bg-primary-955 shadow-sm transition-colors duration-150">
+                                    Confirmar
+                                </button>
+                            </form>
+
+                            <!-- Botón de Eliminar del Inventario -->
+                            <button type="button"
+                                    hx-delete="/api/inventario/{{$art.ID}}"
+                                    hx-confirm="¿Estás seguro de que deseas eliminar permanentemente el artículo '{{$art.Nombre}}' del inventario?"
+                                    hx-target="closest tr"
+                                    hx-swap="outerHTML"
+                                    class="inline-flex items-center px-2 py-1.5 border border-red-200 rounded text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 transition-colors shadow-sm">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </div></td>
+                    </tr>
+                    {{else}}
+                    <tr>
+                        <td colspan="6" class="px-6 py-12 text-center text-slate-400 italic">No hay artículos registrados en el inventario.</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Nuevo Artículo (Oculto por defecto) -->
+    <div id="modal-articulo" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
+            <div class="p-6 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <h4 class="text-md font-bold text-slate-900">Registrar Nuevo Insumo</h4>
+                <button type="button" onclick="document.getElementById('modal-articulo').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <form action="/api/inventario/nuevo" method="POST" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Nombre del Artículo</label>
+                    <input type="text" name="nombre" required placeholder="Ej: Frazada de una plaza"
+                           class="block w-full border border-slate-300 rounded-md py-2.5 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 text-base sm:text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Categoría</label>
+                    <input type="text" name="categoria" required placeholder="Ej: Calefacción, Alimentos, Ropa"
+                           class="block w-full border border-slate-300 rounded-md py-2.5 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 text-base sm:text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Stock Inicial</label>
+                    <input type="number" name="stock_actual" min="0" value="0" required
+                           class="block w-full border border-slate-300 rounded-md py-2.5 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 text-base sm:text-sm">
+                </div>
+
+                <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-6">
+                    <button type="button" onclick="document.getElementById('modal-articulo').classList.add('hidden')"
+                            class="inline-flex justify-center py-3 px-4 border border-slate-300 rounded text-xs font-medium text-slate-700 bg-white hover:bg-slate-50">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                            class="inline-flex justify-center py-3 px-4 border border-transparent rounded text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-md">
+                        Crear Artículo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Nuevo Tipo de Subsidio (Oculto por defecto) -->
+    <div id="modal-subsidio" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
+            <div class="p-6 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <h4 class="text-md font-bold text-slate-900">Registrar Nuevo Tipo de Subsidio</h4>
+                <button type="button" onclick="document.getElementById('modal-subsidio').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <form action="/api/inventario/nuevo" method="POST" class="p-6 space-y-4">
+                <input type="hidden" name="categoria" value="SUBSIDIO">
+                <input type="hidden" name="stock_actual" value="0">
+                
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Nombre del Tipo de Subsidio</label>
+                    <input type="text" name="nombre" required placeholder="Ej: Subsidio de Pasajes, Subsidio de Anteojos"
+                           class="block w-full border border-slate-300 rounded-md py-2.5 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 text-base sm:text-sm">
+                </div>
+
+                <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-6">
+                    <button type="button" onclick="document.getElementById('modal-subsidio').classList.add('hidden')"
+                            class="inline-flex justify-center py-3 px-4 border border-slate-300 rounded text-xs font-medium text-slate-700 bg-white hover:bg-slate-50">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                            class="inline-flex justify-center py-3 px-4 border border-transparent rounded text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md">
+                        Crear Tipo de Subsidio
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+
+</div>
+
+<script>
+    document.body.addEventListener('htmx:afterOnLoad', function(evt) {
+        // If an item was deleted successfully (endpoint /api/inventario/...)
+        if (evt.detail.xhr.status === 200 && evt.detail.pathInfo.requestPath.includes('/api/inventario/')) {
+            // Re-index row numbers on the client side
+            const cells = document.querySelectorAll('.number-col');
+            cells.forEach((cell, idx) => {
+                cell.textContent = `#${idx + 1}`;
+            });
+        }
+    });
+</script>

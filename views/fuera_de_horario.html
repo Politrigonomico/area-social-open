@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Cerrado - Área Social</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .bg-grid {
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000' fill-opacity='0.03'%3E%3Cpath d='M0 0h40v1H0zM0 0h1v40H0z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        @keyframes fadeUp {
+            from { opacity:0; transform: translateY(16px); }
+            to   { opacity:1; transform: translateY(0); }
+        }
+        .card-enter { animation: fadeUp .35s ease both; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8 bg-slate-50 overflow-hidden">
+    <div class="fixed inset-0 pointer-events-none bg-grid"></div>
+
+    <div class="max-w-md w-full mx-auto space-y-8 relative card-enter">
+        <div class="text-center mb-4 flex flex-col items-center">
+            <img src="/logos/Logo_Sin_Fondo.png" alt="Logo Comuna de Fighiera" class="h-20 w-auto object-contain mb-4 opacity-80">
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-3xl shadow-xl overflow-hidden border-t-4 border-t-red-500 p-8 sm:p-10 text-center">
+            <div>
+                <!-- Icono de Reloj / Candado -->
+                <div class="mx-auto h-16 w-16 rounded-full bg-red-50 border border-red-100 flex items-center justify-center text-red-500 mb-6 shadow-sm">
+                    <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                
+                <h2 class="text-2xl font-extrabold text-slate-800 tracking-tight mb-2">Fuera de Horario</h2>
+                <p class="text-red-600 font-bold tracking-widest uppercase text-[10px]">Acceso restringido temporalmente</p>
+            </div>
+
+            <div class="mt-8 space-y-4 text-slate-600">
+                <p class="text-sm leading-relaxed">
+                    Por razones de seguridad, el sistema está desactivado fuera del horario laboral y fines de semana.
+                </p>
+                
+                <div class="bg-slate-50 rounded-2xl p-6 border border-slate-100 inline-block w-full shadow-inner">
+                    <p class="text-[10px] text-slate-400 uppercase font-bold tracking-widest mb-3">Horario de Funcionamiento</p>
+                    <p class="text-xl font-bold text-slate-800">Lunes a Viernes</p>
+                    <p class="text-lg font-bold text-indigo-600 mt-1">06:00 AM — 14:00 PM</p>
+                    <p class="text-[10px] text-slate-400 mt-3 font-medium">Sábados y Domingos: Cerrado</p>
+                </div>
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-slate-50">
+                <p class="text-[10px] text-slate-400 font-medium">Si cree que esto es un error, contacte con el administrador.</p>
+            </div>
+        </div>
+
+        <div class="text-center text-[10px] text-slate-400 font-bold tracking-widest uppercase">
+            Comuna de Fighiera &copy; 2026
+        </div>
+    </div>
+
+    <script>
+        // Verificar el estado del sistema periódicamente para redirigir cuando vuelva a estar en horario
+        function checkSystemStatus() {
+            fetch('/login?_t=' + Date.now())
+                .then(response => {
+                    // Si la URL de respuesta no incluye "/fuera-de-horario", el sistema ya está disponible.
+                    if (!response.url.includes('/fuera-de-horario')) {
+                        window.location.href = '/';
+                    }
+                })
+                .catch(error => {
+                    console.warn("No se pudo verificar el estado del sistema (posible falta de conexión):", error);
+                });
+        }
+
+        // Ejecutar la verificación cada 10 segundos
+        setInterval(checkSystemStatus, 10000);
+        // También ejecutar una vez al cargar la página por si acaso
+        checkSystemStatus();
+    </script>
+</body>
+</html>

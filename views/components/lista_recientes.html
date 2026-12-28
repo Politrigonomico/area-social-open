@@ -1,0 +1,24 @@
+{{range .RecentPersonas}}
+<div class="flex items-center justify-between p-3 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-100 transition-colors duration-150 cursor-pointer"
+     data-dni="{{.DNI}}"
+     hx-post="/api/socios/buscar"
+     hx-vals='{"dni": "{{.DNI}}"}'
+     hx-target="#panel-resultado"
+     hx-indicator="#buscando-spinner"
+     onclick="document.getElementById('main-content').scrollTo({ top: 0, behavior: 'smooth' });">
+    <div>
+        <div class="font-medium text-slate-800 text-sm">{{.Apellido}}, {{.Nombre}}</div>
+        <div class="text-xs text-slate-500 font-mono">DNI: {{.DNI}}</div>
+    </div>
+    <div class="flex items-center space-x-2">
+        <span class="px-2 py-0.5 rounded text-[10px] font-bold {{.BadgeClass}}">
+            {{.Calidad}}
+        </span>
+        <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+    </div>
+</div>
+{{else}}
+<p class="text-sm italic text-slate-400">No hay beneficiarios registrados en el sistema.</p>
+{{end}}

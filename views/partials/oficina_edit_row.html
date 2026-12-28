@@ -1,0 +1,38 @@
+<tr id="oficina-row-{{.ID}}" class="bg-indigo-50/30 border-b border-indigo-100">
+    <td class="px-6 py-4 whitespace-nowrap text-sm" colspan="3">
+        <div class="flex flex-col gap-2">
+            <form hx-post="/admin/oficinas/{{.ID}}/update" 
+                  hx-target="#oficina-row-{{.ID}}" 
+                  hx-swap="outerHTML" 
+                  class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <input type="text" 
+                       name="numero" 
+                       value="{{.Numero}}" 
+                       required
+                       class="w-full sm:w-auto px-3 py-1.5 border border-indigo-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-bold text-slate-800 bg-white min-w-[150px]">
+                <button type="submit" 
+                        class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors">
+                    Guardar
+                </button>
+                <button type="button" 
+                        hx-get="/admin/oficinas/{{.ID}}/cancel-row" 
+                        hx-target="#oficina-row-{{.ID}}" 
+                        hx-swap="outerHTML" 
+                        class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-bold transition-colors">
+                    Cancelar
+                </button>
+            </form>
+            {{if .Error}}
+            <span class="text-xs text-rose-600 font-extrabold flex items-center gap-1.5">
+                <svg class="h-4 w-4 shrink-0 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                {{.Error}}
+            </span>
+            {{end}}
+        </div>
+    </td>
+    <td class="px-6 py-4 whitespace-nowrap text-right text-xs">
+        <!-- Espacio en blanco para la columna de acciones durante edición -->
+    </td>
+</tr>

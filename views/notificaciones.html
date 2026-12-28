@@ -1,0 +1,351 @@
+<div class="max-w-7xl mx-auto space-y-6 px-4">
+
+    <!-- Tarjeta de Estadísticas de Notificaciones -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div class="space-y-1">
+            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Contactables (Email o Celular)</h4>
+            <div class="text-3xl font-extrabold text-primary-600">{{.TotalContactables}}</div>
+            <p class="text-xs text-slate-500">Beneficiarios con algún canal disponible</p>
+        </div>
+        <div class="space-y-1 border-t sm:border-t-0 sm:border-l border-slate-100 sm:pl-6">
+            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Canales Disponibles</h4>
+            <div class="flex items-baseline space-x-4">
+                <div>
+                    <span class="text-2xl font-extrabold text-slate-900">{{.TotalConEmail}}</span>
+                    <span class="text-[10px] text-slate-500 block">Emails</span>
+                </div>
+                <div>
+                    <span class="text-2xl font-extrabold text-slate-900">{{.TotalConTelefono}}</span>
+                    <span class="text-[10px] text-slate-500 block">Teléfonos</span>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500">Beneficiarios por tipo de contacto</p>
+        </div>
+        <div class="space-y-1 border-t sm:border-t-0 sm:border-l border-slate-100 sm:pl-6">
+            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider font-medium">Total de Fichas en Sistema</h4>
+            <div class="text-3xl font-extrabold text-slate-900">{{.TotalBeneficiarios}}</div>
+            <p class="text-xs text-slate-500">Padrón total cargado en base SQLite</p>
+        </div>
+    </div>
+
+    <!-- Fila paralela: Formulario + Gestión de Plantillas -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+        <!-- Formulario para Redactar -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3 h-full">
+            <div class="flex items-center space-x-2 border-b border-slate-100 pb-2.5">
+                <svg class="h-5 w-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                <h3 class="font-bold text-slate-900 text-sm">Enviar Aviso Oficial Masivo</h3>
+            </div>
+
+            <form hx-post="/api/notificaciones/enviar" 
+                  hx-target="#alerta-status" 
+                  hx-indicator="#alerta-spinner"
+                  hx-confirm="¿Confirmar el envío masivo de correos a todos los beneficiarios?"
+                  class="space-y-3">
+                
+                <div class="flex flex-col gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Tipo de Aviso</label>
+                        <select name="tipo_alerta" id="select-tipo-alerta" required
+                                class="block w-full border border-slate-300 rounded-lg py-3 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 text-base sm:text-sm bg-white">
+                            {{range .Plantillas}}
+                            <option value="{{.Clave}}" data-cuerpo="{{.Cuerpo}}" data-asunto="{{.Asunto}}" data-id="{{.ID}}">{{.Nombre}}</option>
+                            {{end}}
+                        </select>
+                    </div>
+                    <button type="submit" 
+                            class="inline-flex justify-center items-center py-3 px-6 border border-transparent rounded-lg text-sm font-semibold text-white bg-primary-600 hover:bg-primary-500 shadow-sm focus:outline-none transition-colors w-full">
+                        <svg class="h-4 w-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                        Iniciar Envío Masivo
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Vista Previa del Mensaje</label>
+                    <textarea id="preview-mensaje" readonly rows="4"
+                              class="block w-full border border-slate-200 rounded-lg py-2 px-3 bg-slate-50 text-xs text-slate-600 focus:outline-none resize-none font-sans leading-relaxed"></textarea>
+                </div>
+
+                <div class="bg-slate-50 rounded-lg p-2.5 text-xs text-slate-500 border border-slate-100">
+                    <span class="font-semibold text-slate-700">Pie de página oficial:</span>
+                    <span>Tel:  | contacto@example.invalid</span>
+                </div>
+            </form>
+
+            <div id="alerta-spinner" class="htmx-indicator flex items-center justify-center space-x-2 text-primary-600 text-xs font-medium">
+                <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Enviando correos en segundo plano...</span>
+            </div>
+            <div id="alerta-status"></div>
+        </div>
+
+        <!-- Gestión de Plantillas de Mensajes -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3 h-full">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center">
+                    <svg class="h-5 w-5 text-slate-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Plantillas de Mensajes
+                </h3>
+                <button onclick="abrirModalPlantilla()" 
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-lg hover:bg-primary-500 transition-colors text-xs font-semibold shadow-sm">
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Nueva
+                </button>
+            </div>
+
+            <!-- Lista de Plantillas Existentes -->
+            <div id="plantillas-list" class="space-y-2 max-h-[320px] overflow-y-auto pr-1">
+                {{range .Plantillas}}
+                <div class="flex items-center justify-between gap-2 p-3 bg-slate-50/70 hover:bg-slate-100/80 rounded-xl border border-slate-200 transition-colors duration-150" data-plantilla-id="{{.ID}}">
+                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                        <div class="flex-shrink-0 h-8 w-8 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900 text-xs">{{.Nombre}}</div>
+                            <div class="text-[10px] text-slate-400 truncate font-mono">{{.Clave}}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button onclick="editarPlantilla({{.ID}})"
+                                class="p-1.5 bg-sky-50 text-sky-700 rounded-lg hover:bg-sky-100 transition-colors border border-sky-200"
+                                title="Editar plantilla">
+                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                        </button>
+                        <button onclick="eliminarPlantilla({{.ID}}, '{{.Nombre}}')"
+                                class="p-1.5 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-colors border border-red-200"
+                                title="Eliminar plantilla">
+                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                {{else}}
+                <div class="text-center py-8 text-slate-400 italic text-sm">
+                    No hay plantillas. Crea una para comenzar.
+                </div>
+                {{end}}
+            </div>
+            <div id="plantilla-status"></div>
+        </div>
+
+    </div><!-- fin grid paralelo -->
+
+    <!-- Lista de Destinatarios -->
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <h3 class="font-bold text-slate-900 text-base flex items-center">
+                <svg class="h-5 w-5 text-slate-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                Listado de Beneficiarios a Notificar
+            </h3>
+
+            <!-- Buscador -->
+            <div class="relative w-full sm:w-72">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+                <input type="text" name="q" 
+                       id="buscador-notificaciones"
+                       hx-get="/api/notificaciones/buscar" 
+                       hx-trigger="keyup delay:300ms, search, change" 
+                       hx-target="#notificaciones-card-list" 
+                       hx-indicator="#tabla-spinner"
+                       placeholder="Buscar por DNI, Nombre o Apellido..." 
+                       class="block w-full pl-10 pr-10 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-base sm:text-sm bg-white">
+                <div id="tabla-spinner" class="htmx-indicator absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+                    <svg class="animate-spin h-4 w-4 text-primary-600" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div id="notificaciones-card-list" class="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+            {{template "components/notificaciones_rows" .}}
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Crear/Editar Plantilla -->
+<div id="modal-plantilla" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="cerrarModalPlantilla()"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg relative overflow-y-auto max-h-[90vh]">
+            <div class="bg-gradient-to-r from-primary-600 to-primary-700 px-6 py-4 flex items-center justify-between">
+                <h3 id="modal-plantilla-titulo" class="text-white font-bold text-sm">Nueva Plantilla</h3>
+                <button onclick="cerrarModalPlantilla()" class="text-white/80 hover:text-white transition-colors">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="form-plantilla" class="p-6 space-y-4">
+                <input type="hidden" id="plantilla-edit-id" value="">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Clave Identificadora</label>
+                    <input type="text" id="plantilla-clave" name="clave" required placeholder="Ej: TURNO_MEDICO"
+                           class="block w-full border border-slate-300 rounded-lg py-3 px-3 text-base sm:text-sm focus:outline-none focus:ring-1 focus:ring-primary-500 bg-white">
+                    <p class="text-[10px] text-slate-400 mt-0.5">Se convertirá automáticamente a mayúsculas. Debe ser única.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Nombre (visible en selector)</label>
+                    <input type="text" id="plantilla-nombre" name="nombre" required placeholder="Ej: Turno Médico Programado"
+                           class="block w-full border border-slate-300 rounded-lg py-3 px-3 text-base sm:text-sm focus:outline-none focus:ring-1 focus:ring-primary-500 bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Asunto del Email</label>
+                    <input type="text" id="plantilla-asunto" name="asunto" required placeholder="Ej: Recordatorio de Turno Médico"
+                           class="block w-full border border-slate-300 rounded-lg py-3 px-3 text-base sm:text-sm focus:outline-none focus:ring-1 focus:ring-primary-500 bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Cuerpo del Mensaje</label>
+                    <textarea id="plantilla-cuerpo" name="cuerpo" required rows="4" placeholder="Escriba el mensaje que se enviará al beneficiario..."
+                              class="block w-full border border-slate-300 rounded-lg py-3 px-3 text-base sm:text-sm focus:outline-none focus:ring-1 focus:ring-primary-500 bg-white resize-none leading-relaxed"></textarea>
+                    <p class="text-[10px] text-slate-400 mt-0.5">Este texto se usará tanto para el email como para WhatsApp.</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="cerrarModalPlantilla()" 
+                            class="px-4 py-3 rounded-lg border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-guardar-plantilla"
+                            class="px-5 py-3 rounded-lg bg-primary-600 text-white text-sm font-semibold hover:bg-primary-500 transition-colors shadow-sm">
+                        Guardar Plantilla
+                    </button>
+                </div>
+            </form>
+            <div id="modal-plantilla-status" class="px-6 pb-4"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.body.addEventListener('notificadoExito', function() {
+        alert('Notificado con éxito');
+    });
+
+    // ========== Vista previa dinámica ==========
+    const selectAlerta = document.getElementById('select-tipo-alerta');
+    const previewMensaje = document.getElementById('preview-mensaje');
+
+    function actualizarPreview() {
+        if (!selectAlerta || !previewMensaje) return;
+        const opt = selectAlerta.options[selectAlerta.selectedIndex];
+        previewMensaje.value = opt ? (opt.dataset.cuerpo || '') : '';
+    }
+
+    if (selectAlerta) {
+        selectAlerta.addEventListener('change', actualizarPreview);
+        actualizarPreview();
+    }
+
+    // ========== WhatsApp dinámico basado en selección ==========
+    function enviarWhatsApp(telefono, nombre) {
+        const opt = selectAlerta ? selectAlerta.options[selectAlerta.selectedIndex] : null;
+        let cuerpo = opt ? (opt.dataset.cuerpo || '') : '';
+        // Replace newlines with spaces for WhatsApp
+        cuerpo = cuerpo.replace(/\n/g, ' ');
+        const msg = `Hola ${nombre}, ${cuerpo}`;
+        const url = `https://wa.me/${telefono}?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+    }
+
+    // ========== Modal de Plantillas ==========
+    function abrirModalPlantilla() {
+        document.getElementById('modal-plantilla-titulo').textContent = 'Nueva Plantilla';
+        document.getElementById('plantilla-edit-id').value = '';
+        document.getElementById('plantilla-clave').value = '';
+        document.getElementById('plantilla-clave').disabled = false;
+        document.getElementById('plantilla-nombre').value = '';
+        document.getElementById('plantilla-asunto').value = '';
+        document.getElementById('plantilla-cuerpo').value = '';
+        document.getElementById('modal-plantilla-status').innerHTML = '';
+        document.getElementById('modal-plantilla').classList.remove('hidden');
+    }
+
+    function cerrarModalPlantilla() {
+        document.getElementById('modal-plantilla').classList.add('hidden');
+    }
+
+    async function editarPlantilla(id) {
+        try {
+            const res = await fetch(`/api/plantillas/${id}`);
+            if (!res.ok) throw new Error('No encontrada');
+            const p = await res.json();
+            document.getElementById('modal-plantilla-titulo').textContent = 'Editar Plantilla';
+            document.getElementById('plantilla-edit-id').value = p.id;
+            document.getElementById('plantilla-clave').value = p.clave;
+            document.getElementById('plantilla-clave').disabled = true;
+            document.getElementById('plantilla-nombre').value = p.nombre;
+            document.getElementById('plantilla-asunto').value = p.asunto;
+            document.getElementById('plantilla-cuerpo').value = p.cuerpo;
+            document.getElementById('modal-plantilla-status').innerHTML = '';
+            document.getElementById('modal-plantilla').classList.remove('hidden');
+        } catch (e) {
+            alert('Error al cargar la plantilla: ' + e.message);
+        }
+    }
+
+    function eliminarPlantilla(id, nombre) {
+        if (!confirm(`¿Está seguro de eliminar la plantilla "${nombre}"? Esta acción no se puede deshacer.`)) return;
+        fetch(`/api/plantillas/${id}`, { method: 'DELETE' })
+            .then(res => res.text())
+            .then(html => {
+                document.getElementById('plantilla-status').innerHTML = html;
+                // Reload page to refresh everything
+                setTimeout(() => location.reload(), 800);
+            })
+            .catch(e => alert('Error: ' + e.message));
+    }
+
+    // Form submit for create/edit
+    document.getElementById('form-plantilla').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const editId = document.getElementById('plantilla-edit-id').value;
+        const formData = new FormData(this);
+        const statusDiv = document.getElementById('modal-plantilla-status');
+
+        let url, method;
+        if (editId) {
+            url = `/api/plantillas/${editId}`;
+            method = 'PUT';
+        } else {
+            url = '/api/plantillas';
+            method = 'POST';
+        }
+
+        try {
+            const res = await fetch(url, { method, body: formData });
+            const html = await res.text();
+            statusDiv.innerHTML = html;
+            if (res.ok) {
+                // Reload page to refresh select and list
+                setTimeout(() => location.reload(), 800);
+            }
+        } catch (e) {
+            statusDiv.innerHTML = `<div class="bg-red-50 border border-red-200 text-red-800 p-3 rounded-lg text-xs">Error de red: ${e.message}</div>`;
+        }
+    });
+</script>

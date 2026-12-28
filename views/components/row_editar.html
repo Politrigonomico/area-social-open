@@ -1,0 +1,100 @@
+<tr class="bg-blue-50/50">
+    <td class="px-4 py-2" colspan="{{if eq .Tab "sincontacto"}}5{{else}}6{{end}}">
+        <form hx-put="/api/v1/personas/{{.Persona.DNI}}?row=true&tab={{.Tab}}" 
+              hx-target="closest tr" 
+              hx-swap="outerHTML"
+              class="flex flex-wrap items-center gap-3 w-full">
+            <div class="flex-1 min-w-[120px] relative">
+                <label class="block text-[9px] font-bold text-slate-400 uppercase">DNI</label>
+                <input type="text" name="dni" value="{{.Persona.DNI}}" required oninput="buscarCoincidenciaAuditoria(this)" class="border border-slate-300 rounded px-2 py-1.5 text-xs w-full font-mono">
+            </div>
+            <div class="flex-1 min-w-[150px] relative">
+                <label class="block text-[9px] font-bold text-slate-400 uppercase">Apellido</label>
+                <input type="text" name="apellido" value="{{.Persona.Apellido}}" required oninput="buscarCoincidenciaAuditoria(this)" class="border border-slate-300 rounded px-2 py-1.5 text-xs w-full">
+            </div>
+            <div class="flex-1 min-w-[150px] relative">
+                <label class="block text-[9px] font-bold text-slate-400 uppercase">Nombre</label>
+                <input type="text" name="nombre" value="{{.Persona.Nombre}}" required oninput="buscarCoincidenciaAuditoria(this)" class="border border-slate-300 rounded px-2 py-1.5 text-xs w-full">
+            </div>
+            <div class="flex-1 min-w-[150px]">
+                <label class="block text-[9px] font-bold text-slate-400 uppercase">Vulnerabilidad</label>
+                <select name="calidad_persona" class="border border-slate-300 rounded px-2 py-1.5 text-xs w-full bg-white">
+                    <option value="SITUACION_MEDIA" {{if eq .Persona.CalidadPersona "SITUACION_MEDIA"}}selected{{end}}>Situación Media</option>
+                    <option value="CRITICA_POBREZA" {{if eq .Persona.CalidadPersona "CRITICA_POBREZA"}}selected{{end}}>Crítica - Pobreza</option>
+                    <option value="CRITICA_LABORAL" {{if eq .Persona.CalidadPersona "CRITICA_LABORAL"}}selected{{end}}>Crítica - Laboral</option>
+                    <option value="CRITICA_CATASTROFE" {{if eq .Persona.CalidadPersona "CRITICA_CATASTROFE"}}selected{{end}}>Crítica - Catástrofe</option>
+                    <option value="CRITICA_VIOLENCIA" {{if eq .Persona.CalidadPersona "CRITICA_VIOLENCIA"}}selected{{end}}>Crítica - Violencia</option>
+                    <option value="CRITICA_NINEZ" {{if eq .Persona.CalidadPersona "CRITICA_NINEZ"}}selected{{end}}>Crítica - Niñez</option>
+                    <option value="NO_REQUIERE_ASISTENCIA" {{if eq .Persona.CalidadPersona "NO_REQUIERE_ASISTENCIA"}}selected{{end}}>No requiere asistencia</option>
+                </select>
+            </div>
+            <div class="flex-1 min-w-[120px]">
+                <label class="block text-[9px] font-bold text-slate-400 uppercase">Teléfono</label>
+                <input type="text" name="telefono" value="{{.Persona.Telefono}}" class="border border-slate-300 rounded px-2 py-1.5 text-xs w-full">
+            </div>
+            <div class="flex-1 min-w-[150px]">
+                <label class="block text-[9px] font-bold text-slate-400 uppercase">Dirección</label>
+                <input type="text" name="direccion" value="{{.Persona.Direccion}}" class="border border-slate-300 rounded px-2 py-1.5 text-xs w-full">
+            </div>
+            <div class="flex items-center space-x-2 pt-4">
+                <button type="submit" class="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded font-bold text-xs shadow-sm">
+                    Guardar
+                </button>
+                <button type="button" 
+                        hx-get="/api/socios/{{.Persona.DNI}}/row?tab={{.Tab}}" 
+                        hx-target="closest tr" 
+                        hx-swap="outerHTML" 
+                        class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded font-semibold text-xs">
+                    Cancelar
+                </button>
+            </div>
+            
+            {{if .SugerenciasPadron}}
+            <div class="w-full mt-2 bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs flex flex-col gap-2">
+                <div class="font-bold text-amber-950 flex items-center gap-1.5">
+                    <svg class="h-4 w-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    Posibles coincidencias en el Padrón Electoral (DNI correcto):
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    {{range .SugerenciasPadron}}
+                    <button type="button" 
+                            onclick="autofillAuditoriaEdit(this, '{{.DNI}}', '{{.Apellido}}', '{{.Nombre}}')"
+                            class="px-2.5 py-1.5 bg-white hover:bg-amber-100 text-slate-700 hover:text-amber-950 font-medium rounded border border-amber-200 hover:border-amber-300 transition-all text-[11px] text-left flex flex-col shadow-sm">
+                        <span class="font-bold text-amber-800">DNI: {{.DNI}}</span>
+                        <span>{{.Apellido}}, {{.Nombre}}</span>
+                    </button>
+                    {{end}}
+                </div>
+            </div>
+            {{end}}
+        </form>
+    </td>
+</tr>
+
+<script>
+    if (typeof autofillAuditoriaEdit !== 'function') {
+        window.autofillAuditoriaEdit = function(btn, dni, apellido, nombre) {
+            const form = btn.closest('form');
+            if (!form) return;
+            const dniInput = form.querySelector('input[name="dni"]');
+            const apellidoInput = form.querySelector('input[name="apellido"]');
+            const nombreInput = form.querySelector('input[name="nombre"]');
+            
+            if (dniInput) dniInput.value = dni;
+            if (apellidoInput) apellidoInput.value = apellido;
+            if (nombreInput) nombreInput.value = nombre;
+            
+            // Highlight fields temporarily to show update
+            [dniInput, apellidoInput, nombreInput].forEach(el => {
+                if (el) {
+                    el.classList.add('bg-yellow-50', 'border-amber-400');
+                    setTimeout(() => {
+                        el.classList.remove('bg-yellow-50', 'border-amber-400');
+                    }, 1000);
+                }
+            });
+        }
+    }
+</script>

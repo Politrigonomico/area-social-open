@@ -1,0 +1,18 @@
+{{range .SinRetiro}}
+<tr class="hover:bg-slate-50/50">
+    <td class="px-4 py-3 font-mono text-slate-900 font-semibold">{{.DNI}}</td>
+    <td class="px-4 py-3 font-bold text-slate-800">{{.Apellido}}, {{.Nombre}}</td>
+    <td class="px-4 py-3 text-slate-600">{{.CalidadLabel}}</td>
+    <td class="px-4 py-3 text-slate-500">{{if .Direccion}}{{.Direccion}}{{else}}—{{end}} (Tel: {{if .Telefono}}{{.Telefono}}{{else}}—{{end}})</td>
+    <td class="px-4 py-3 text-right">
+        <a href="/asistencia/inicio?dni={{.DNI}}"
+           class="inline-flex items-center px-2.5 py-1 border border-slate-200 rounded text-[10px] font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 transition-colors">
+            Ver Ficha
+        </a>
+    </td>
+</tr>
+{{else}}
+<tr>
+    <td colspan="5" class="px-4 py-8 text-center text-slate-400 italic">Todos los beneficiarios registrados han recibido entregas este mes.</td>
+</tr>
+{{end}}

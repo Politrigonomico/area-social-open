@@ -1,0 +1,1260 @@
+<!-- Botón Volver al Buscador -->
+<div class="mb-4">
+    <button type="button" onclick="volverBusqueda()" 
+            class="inline-flex justify-center items-center px-4 py-3 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all">
+        <svg class="h-4 w-4 mr-1.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Volver al Buscador
+    </button>
+</div>
+
+{{if .CoincidenciaGrupoID}}
+<div class="bg-gradient-to-r from-sky-50 to-indigo-50 border-2 border-sky-300 text-sky-850 p-4 rounded-xl text-sm mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-md">
+    <div>
+        <div class="font-bold flex items-center gap-1.5 text-sky-900">
+            <svg class="h-5 w-5 text-sky-600 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+            <span>¿Coincidencia de Hogar / Convivencia?</span>
+        </div>
+        <p class="text-xs text-sky-700 mt-1">Se detectaron otros residentes con la misma dirección (<strong>{{.CoincidenciaDireccion}}</strong>) vinculados al <strong>Grupo Familiar #{{.CoincidenciaGrupoID}}</strong>: {{.CoincidenciaIntegrantes}}.</p>
+    </div>
+    <button hx-post="/api/v1/grupos-familiares/{{.CoincidenciaGrupoID}}/vincular"
+            hx-vals='{"dni": "{{.Persona.DNI}}", "parentesco": "OTRO"}'
+            hx-target="#panel-resultado"
+            hx-confirm="¿Confirmar vinculación de {{.Persona.Nombre}} {{.Persona.Apellido}} al Grupo Familiar #{{.CoincidenciaGrupoID}}?"
+            class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-lg transition-all shadow-md cursor-pointer whitespace-nowrap self-start sm:self-center">
+        Sí, convive con ellos (vincular al hogar)
+    </button>
+</div>
+{{end}}
+
+<div class="space-y-6">
+
+    <!-- Tarjeta de Encabezado Principal de Beneficiario -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-200 hover:shadow-md border-l-8" 
+         style="border-left-color: {{.BadgeColor}}">
+        
+        <div class="p-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+            <div class="space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-xl sm:text-3xl font-black text-slate-800 tracking-tight">{{.Persona.Apellido}}, {{.Persona.Nombre}}</h2>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold shadow-sm 
+                        {{if eq .Persona.Estado "Completo"}}bg-green-100 text-green-800 border border-green-200{{else}}bg-amber-100 text-amber-800 border border-amber-200{{end}}">
+                        Ficha {{.Persona.Estado}}
+                    </span>
+                    {{if not .Persona.Activo}}
+                    <span class="px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-800 border border-red-200 animate-pulse">
+                        INACTIVO / DE BAJA
+                    </span>
+                    {{end}}
+                    {{if .Persona.HabilitadoAsistencia}}
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-200 flex items-center gap-1 shadow-sm">
+                        <svg class="h-3.5 w-3.5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Habilitado Asistencia</span>
+                    </span>
+                    {{else}}
+                        <span class="px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-800 border border-red-200 flex items-center gap-1 shadow-sm animate-pulse">
+                            <svg class="h-3.5 w-3.5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                            <span>Falta Habilitación Técnica</span>
+                        </span>
+                    {{end}}
+                    {{if .HasFichaGenero}}
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center space-x-1.5 shadow-sm">
+                        <span class="w-2.5 h-2.5 bg-rose-500 rounded-full animate-ping"></span>
+                        <span>Expediente de Género (Riesgo: {{.FichaGenero.NivelRiesgo}})</span>
+                    </span>
+                    {{end}}
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-500">
+                    <span class="flex items-center gap-1.5">
+                        <span class="font-semibold text-slate-400">DNI:</span>
+                        <strong class="text-slate-800 font-mono font-bold text-base bg-slate-100 px-2 py-0.5 rounded">{{.Persona.DNI}}</strong>
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="font-semibold text-slate-400">Vulnerabilidad:</span>
+                        <span class="px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider text-white shadow-sm"
+                              style="background-color: {{.BadgeColor}}">
+                            {{.CalidadLabel}}
+                        </span>
+                    </span>
+                </div>
+            </div>
+            
+            <!-- Acciones Rápidas del Perfil -->
+            <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                <button type="button"
+                        hx-get="/api/socios/{{.Persona.DNI}}/editar"
+                        hx-target="#panel-resultado"
+                        class="flex-1 sm:flex-initial inline-flex justify-center items-center px-4 py-3 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all">
+                    <svg class="mr-2 h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    Editar Ficha
+                </button>
+                
+                <a href="/api/socios/{{.Persona.DNI}}/pdf" target="_blank"
+                   class="flex-1 sm:flex-initial inline-flex justify-center items-center px-4 py-3 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 hover:text-red-700 shadow-sm transition-all">
+                    <svg class="mr-2 h-5 w-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    Imprimir Ficha
+                </a>
+                
+                {{if .TelefonoFormateado}}
+                <a href="https://wa.me/{{.TelefonoFormateado}}?text=Hola%20{{.Persona.Nombre}}%20nos%20comunicabamos%20del%20area%20social%2C%20" 
+                   target="_blank"
+                   class="flex-1 sm:flex-initial inline-flex justify-center items-center px-4 py-3 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 shadow-sm transition-all">
+                    <svg class="mr-2 h-5 w-5 text-emerald-600" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.035-3.302c1.7.101 3.29.569 4.7.572 5.405 0 9.803-4.381 9.806-9.761.002-2.605-1.002-5.054-2.829-6.884C15.94 2.793 13.493 1.79 10.895 1.79 5.486 1.79 1.09 6.171 1.086 11.55c-.001 2.03.529 4.01 1.536 5.75L1.584 21l3.907-1.025c1.617.879 3.42 1.346 5.343 1.346l-.742-.023zM18.02 14.83c-.33-.165-1.952-.963-2.251-1.072-.3-.11-.518-.165-.736.165-.219.33-.847 1.072-1.037 1.292-.19.22-.382.248-.711.083-.33-.165-1.393-.513-2.653-1.637-1.007-.899-1.687-2.009-1.885-2.339-.197-.33-.021-.508.144-.672.148-.148.33-.385.496-.578.165-.193.22-.33.33-.55.11-.22.055-.413-.028-.578-.083-.165-.736-1.773-1.009-2.433-.266-.64-.537-.552-.736-.562-.19-.01-.408-.012-.626-.012-.218 0-.573.082-.873.413-.3.33-1.145 1.117-1.145 2.724 0 1.607 1.172 3.161 1.336 3.38.165.22 2.307 3.523 5.589 4.943.78.337 1.389.539 1.864.69.784.249 1.497.214 2.061.129.629-.094 1.952-.797 2.225-1.527.273-.73.273-1.35.191-1.487-.082-.137-.3-.22-.63-.385z"/>
+                    </svg>
+                    WhatsApp
+                </a>
+                {{end}}
+
+                <!-- Herramientas Administrativas Dropdown (Evita clicks accidentales) -->
+                <div class="relative inline-block text-left" id="admin-menu-container">
+                    <button type="button" onclick="toggleAdminMenu()"
+                            class="w-full inline-flex justify-center items-center px-4 py-3 border border-slate-200 rounded-xl text-xs font-bold text-slate-500 bg-white hover:bg-slate-50 hover:text-slate-700 shadow-sm transition-all">
+                        <svg class="h-5 w-5 mr-1.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        Administrar
+                        <svg class="ml-1.5 h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                    <div id="admin-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 rounded-xl shadow-lg bg-white ring-1 ring-black ring-opacity-5 divide-y divide-slate-100 z-30">
+                        <div class="py-1">
+                            {{if .Persona.Activo}}
+                            <button type="button"
+                                    hx-post="/api/socios/{{.Persona.DNI}}/toggle-activo"
+                                    hx-target="#panel-resultado"
+                                    hx-confirm="¿Estás seguro de que deseas desactivar temporariamente a este beneficiario? No podrá recibir entregas este mes."
+                                    class="flex w-full items-center px-4 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-50 transition-colors">
+                                <span class="w-2 h-2 rounded-full bg-amber-500 mr-2"></span>
+                                Desactivar Temporalmente
+                            </button>
+                            {{else}}
+                            <button type="button"
+                                    hx-post="/api/socios/{{.Persona.DNI}}/toggle-activo"
+                                    hx-target="#panel-resultado"
+                                    hx-confirm="¿Deseas activar a este beneficiario nuevamente?"
+                                    class="flex w-full items-center px-4 py-2 text-xs font-semibold text-green-700 hover:bg-green-50 transition-colors">
+                                <span class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
+                                Activar Beneficiario
+                            </button>
+                            {{end}}
+                        </div>
+                        <div class="py-1">
+                            <button type="button"
+                                    hx-delete="/api/socios/{{.Persona.DNI}}"
+                                    hx-confirm="¿Estás seguro de que deseas dar de baja (Archivar/Soft-Delete) a este beneficiario? Su ficha técnica se ocultará del listado principal, pero su historial de entregas quedará guardado para reportes."
+                                    hx-target="#panel-resultado"
+                                    class="flex w-full items-center px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors">
+                                <svg class="w-3.5 h-3.5 mr-2 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                                Dar de Baja (Archivar)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fila de Información de Contacto y Observaciones -->
+        <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100 border-t border-slate-150">
+            <div class="p-6 space-y-4">
+                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center">
+                    <svg class="h-5 w-5 mr-2 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
+                    Datos de Contacto
+                </h4>
+                <div class="grid grid-cols-3 gap-y-3 text-sm text-slate-700 bg-slate-50/50 p-4 rounded-xl border border-slate-100">
+                    <span class="font-semibold text-slate-400">Teléfono</span>
+                    <span class="col-span-2 font-bold text-slate-800">
+                        {{if .Persona.Telefono}}
+                        <a href="tel:{{.Persona.Telefono}}" class="hover:underline text-primary-600">{{.Persona.Telefono}}</a>
+                        {{else}}
+                        <span class="text-slate-400 italic font-normal">No especificado</span>
+                        {{end}}
+                    </span>
+                    
+                    <span class="font-semibold text-slate-400">Dirección</span>
+                    <span class="col-span-2 text-slate-800 font-semibold">{{if .Persona.Direccion}}{{.Persona.Direccion}}{{else}}<span class="text-slate-400 italic font-normal">No especificada</span>{{end}}</span>
+                    
+                    <span class="font-semibold text-slate-400">Barrio</span>
+                    <span class="col-span-2 text-slate-800 font-bold">{{if .Persona.Barrio}}{{.Persona.Barrio}}{{else}}<span class="text-slate-400 italic font-normal">No especificado</span>{{end}}</span>
+                    
+                    <span class="font-semibold text-slate-400">Email</span>
+                    <span class="col-span-2 text-slate-800 break-all font-semibold">{{if .Persona.Email}}{{.Persona.Email}}{{else}}<span class="text-slate-400 italic font-normal">No provisto</span>{{end}}</span>
+                </div>
+                {{if or .Persona.FotoDNI .Persona.FotoDNIDorso}}
+                <div class="mt-4 pt-3 border-t border-slate-100">
+                    <span class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Fotos de DNI Guardadas</span>
+                    <div class="flex flex-wrap gap-4">
+                        {{if .Persona.FotoDNI}}
+                        <div class="relative group max-w-[200px]">
+                            <span class="block text-[10px] text-slate-400 font-bold mb-1">Frente</span>
+                            <img src="{{.Persona.FotoDNI | safeURL}}" alt="Frente DNI" 
+                                 class="h-28 w-auto rounded-lg border border-slate-200 shadow-sm cursor-pointer hover:opacity-90 transition-all duration-150"
+                                 onclick="zoomDni('{{.Persona.FotoDNI}}', 'Frente DNI - {{.Persona.Nombre}} {{.Persona.Apellido}}', 'dni_frente_{{.Persona.DNI}}.jpg')">
+                            <div class="absolute bottom-1 left-1 bg-black/65 text-white text-[9px] px-1.5 py-0.5 rounded font-bold pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+                                Clic para ampliar
+                            </div>
+                        </div>
+                        {{end}}
+
+                        {{if .Persona.FotoDNIDorso}}
+                        <div class="relative group max-w-[200px]">
+                            <span class="block text-[10px] text-slate-400 font-bold mb-1">Dorso</span>
+                            <img src="{{.Persona.FotoDNIDorso | safeURL}}" alt="Dorso DNI" 
+                                 class="h-28 w-auto rounded-lg border border-slate-200 shadow-sm cursor-pointer hover:opacity-90 transition-all duration-150"
+                                 onclick="zoomDni('{{.Persona.FotoDNIDorso}}', 'Dorso DNI - {{.Persona.Nombre}} {{.Persona.Apellido}}', 'dni_dorso_{{.Persona.DNI}}.jpg')">
+                            <div class="absolute bottom-1 left-1 bg-black/65 text-white text-[9px] px-1.5 py-0.5 rounded font-bold pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+                                Clic para ampliar
+                            </div>
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+                {{end}}
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center">
+                    <svg class="h-5 w-5 mr-2 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                    Observaciones Técnicas del Operador
+                </h4>
+                <div class="bg-amber-50/60 border border-amber-100 rounded-xl p-4 text-sm text-amber-900 min-h-[90px] shadow-sm font-medium">
+                    {{if .Persona.ObservacionesTecnicas}}{{.Persona.ObservacionesTecnicas}}{{else}}<span class="text-slate-400 italic font-normal">Sin observaciones cargadas.</span>{{end}}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Banner (Duplicate Bolson) -->
+    {{if .AlertaBolson}}
+        {{.AlertaBolson}}
+    {{end}}
+
+    <!-- Alerta Multiples Habilitados en Grupo Familiar -->
+    {{if and .Persona.HabilitadoAsistencia (gt .CountHabilitados 1)}}
+    <div id="alerta-multiples-habilitados" class="bg-amber-50 border border-amber-300 text-amber-900 p-5 rounded-2xl shadow-sm space-y-3 mb-4 border-l-4 border-l-amber-500">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <span class="p-1.5 bg-amber-100 text-amber-800 rounded-lg shadow-sm">
+                    <svg class="h-5 w-5 text-amber-700 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </span>
+                <span class="font-extrabold text-sm text-amber-950 uppercase tracking-wide">⚠️ Alerta de Habilitación Múltiple</span>
+            </div>
+        </div>
+        
+        <div class="text-xs text-amber-900 leading-relaxed space-y-2">
+            <p>
+                Este grupo familiar tiene **{{.CountHabilitados}} personas habilitadas** para recibir asistencia directa de mercadería:
+            </p>
+            <ul class="list-disc list-inside pl-2 space-y-1 font-semibold text-amber-950">
+                {{range .HabilitadosGrupo}}
+                <li>{{.Nombre}} {{.Apellido}} (DNI: {{.DNI}})</li>
+                {{end}}
+            </ul>
+            <p class="font-bold text-amber-950 mt-2">¿Es correcto que haya múltiples personas habilitadas en este grupo familiar?</p>
+        </div>
+
+        <div class="pt-2 flex items-center space-x-3" id="multiples-habilitados-actions">
+            <!-- Botón SÍ: Oculta el banner inmediatamente en el navegador -->
+            <button onclick="document.getElementById('alerta-multiples-habilitados').remove();"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl text-xs shadow-sm transition-colors border border-emerald-700 cursor-pointer">
+                Sí, es correcto
+            </button>
+            
+            <!-- Botón NO: Despliega las opciones de gestión -->
+            <button onclick="document.getElementById('multiples-habilitados-gestion').classList.remove('hidden'); this.style.display='none';"
+                    class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-xl text-xs shadow-sm transition-colors border border-red-700 cursor-pointer">
+                No, corregir
+            </button>
+        </div>
+
+        <!-- Opciones de gestión (inicialmente ocultas) -->
+        <div id="multiples-habilitados-gestion" class="hidden pt-3 border-t border-amber-200/60 space-y-4">
+            <p class="text-xs text-amber-950 font-bold uppercase tracking-wide">Opciones de Gestión de Convivencia:</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Opción 1: Sacarlo del Grupo Familiar -->
+                <div class="bg-white/80 p-4 rounded-xl border border-amber-200 space-y-2">
+                    <h5 class="text-xs font-bold text-slate-850">Opción A: Sacar del Grupo Familiar</h5>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        Desvincula a <strong>{{.Persona.Nombre}} {{.Persona.Apellido}}</strong> del grupo familiar actual. Quedará registrado/a de forma independiente (con su propia ficha y dirección, y mantendrá su estado habilitado).
+                    </p>
+                    <button hx-post="/api/v1/personas/{{.Persona.DNI}}/desvincular-grupo"
+                            hx-confirm="¿Está seguro que desea desvincular a {{.Persona.Nombre}} del grupo familiar actual y dejarlo/a como independiente?"
+                            class="w-full bg-slate-700 hover:bg-slate-800 text-white font-bold py-2 px-3 rounded-lg text-xs transition-colors cursor-pointer text-center">
+                        Sacar del grupo y dejar independiente
+                    </button>
+                </div>
+                
+                <!-- Opción 2: Describir convivencia (Añadir observación) -->
+                <div class="bg-white/80 p-4 rounded-xl border border-amber-200 space-y-2">
+                    <h5 class="text-xs font-bold text-slate-850">Opción B: Registrar convivencia</h5>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        Deje asentado por qué conviven en el mismo domicilio pero corresponden a diferentes familias (ej: inquilinato, familias independientes compartiendo terreno).
+                    </p>
+                    <form hx-post="/api/v1/personas/{{.Persona.DNI}}/observacion-convivencia" class="space-y-2">
+                        <input type="text" name="observacion" required placeholder="Ej: Viven en la misma casa pero son familias diferentes"
+                               class="w-full text-xs border border-slate-300 rounded-lg p-2 focus:ring-1 focus:ring-amber-500 focus:outline-none bg-white text-slate-800 font-medium">
+                        <button type="submit"
+                                class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-3 rounded-lg text-xs transition-colors cursor-pointer text-center border border-amber-750">
+                            Guardar Observación
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{end}}
+
+    <!-- Sección de Registro de Insumos / Entrega Directa -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-200 hover:shadow-md border-t-4 border-t-primary-600">
+        <div class="bg-slate-50/80 px-6 py-4 border-b border-slate-150">
+            <div class="flex items-center space-x-3">
+                <span class="p-2 bg-primary-600 text-white rounded-xl shadow-sm">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                </span>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Registrar Nueva Entrega</h3>
+                    <p class="text-xs text-slate-400">Complete los datos y agregue los insumos a entregar en el momento.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Habilitación rápida fuera del form para evitar anidamiento de forms -->
+        <div class="px-6 pt-6">
+            {{if not .Persona.HabilitadoAsistencia}}
+            {{if .OtroHabilitado}}
+            <div class="bg-amber-50 border border-amber-200 text-amber-900 p-5 rounded-2xl shadow-sm space-y-3 mb-5 border-l-4 border-l-amber-500">
+                <div class="flex items-center space-x-2.5">
+                    <span class="p-1.5 bg-amber-100 text-amber-800 rounded-lg shadow-sm">
+                        <svg class="h-5 w-5 text-amber-700 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </span>
+                    <span class="font-extrabold text-sm text-amber-950 uppercase tracking-wide">Aviso de Grupo Familiar Habilitado</span>
+                </div>
+                <div class="text-xs text-amber-900 leading-relaxed space-y-1">
+                    <p>
+                        <strong>{{.Persona.Nombre}} {{.Persona.Apellido}}</strong> pertenece al grupo familiar de casa 
+                        <strong>{{if .JefeFamilia}}{{.JefeFamilia.Nombre}} {{.JefeFamilia.Apellido}} (DNI: {{.JefeFamilia.DNI}}){{else}}<em>Jefe no especificado</em>{{end}}</strong>, 
+                        con dirección en <strong>{{if .GrupoFamiliar}}{{.GrupoFamiliar.Direccion}}{{else}}{{.Persona.Direccion}}{{end}}</strong>.
+                    </p>
+                    <p class="font-semibold text-amber-950">
+                        El integrante <strong>{{.OtroHabilitado.Nombre}} {{.OtroHabilitado.Apellido}} (DNI: {{.OtroHabilitado.DNI}})</strong> ya se encuentra habilitado para recibir asistencia directa.
+                    </p>
+                </div>
+                <div class="pt-2">
+                    <button hx-post="/api/socios/buscar"
+                            hx-vals='{"dni": "{{.OtroHabilitado.DNI}}"}'
+                            hx-target="#panel-resultado"
+                            hx-indicator="#buscando-spinner"
+                            onclick="document.getElementById('main-content').scrollTo({ top: 0, behavior: 'smooth' });"
+                            class="inline-flex items-center space-x-2 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-sm transition-colors border border-amber-700 cursor-pointer">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        <span>Ir a la Ficha de {{.OtroHabilitado.Nombre}} {{.OtroHabilitado.Apellido}}</span>
+                    </button>
+                </div>
+            </div>
+            {{end}}
+            <div class="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl shadow-sm space-y-3">
+                <div class="flex items-center space-x-2">
+                    <svg class="h-5 w-5 text-red-600 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <span class="font-extrabold text-sm">⚠️ ATENCIÓN: Entrega no Habilitada</span>
+                </div>
+                <p class="text-xs">Esta persona fue registrada pero **no cuenta con la habilitación formal** para retirar insumos o mercadería. Si corresponde, complete el motivo abajo para habilitarla formalmente.</p>
+                
+                {{if .Area}}
+                <!-- Habilitación rápida para operadores de área -->
+                <div class="pt-3 border-t border-red-200/50">
+                    <div id="seccion-habilitar-rapida-container">
+                        <form hx-post="/api/v1/personas/{{$.Persona.DNI}}/habilitar"
+                              hx-target="#seccion-habilitar-rapida-container"
+                              hx-swap="outerHTML"
+                              class="space-y-3">
+                            {{if $.OtroHabilitado}}
+                            <input type="hidden" name="bypass_grupo" value="1">
+                            {{end}}
+                            <p class="text-xs text-red-950 font-bold">Habilitar formalmente a esta persona para recibir asistencia directa:</p>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" name="motivo" required placeholder="Ej: Emergencia alimentaria o derivación técnica" 
+                                       class="flex-1 text-base sm:text-xs border-red-300 border rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white text-slate-800 font-medium">
+                                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg border border-emerald-700 text-xs flex items-center justify-center space-x-1.5 transition-colors shadow-sm">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    <span>Habilitar Entrega</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+            {{else}}
+            <div class="bg-green-50 border border-green-200 text-green-800 p-4 rounded-xl shadow-sm space-y-1">
+                <div class="flex items-center space-x-2">
+                    <svg class="h-5 w-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="font-bold text-sm">✓ Entrega Habilitada</span>
+                </div>
+                <p class="text-xs">Habilitado por el área de <strong>{{.Persona.HabilitadoPor}}</strong>. Motivo: <em>{{.Persona.MotivoHabilitacion}}</em></p>
+            </div>
+            {{end}}
+        </div>
+        
+        <form hx-post="/api/v1/mercaderia/entregas/multiple" 
+              hx-target="#panel-resultado"
+              hx-confirm="¿Confirmar registro de todas las entregas seleccionadas y descuento de stock?"
+              class="p-6 space-y-6">
+            <!-- DNI oculto -->
+            <input type="hidden" name="persona_dni" value="{{.Persona.DNI}}">
+            <input type="hidden" name="operador" value="Operador Comunal">
+
+            <!-- Paso 1: Datos de Retiro -->
+            <div class="bg-slate-50/50 p-5 rounded-2xl border border-slate-100 space-y-4">
+                <div class="flex items-center gap-2 text-xs font-black text-slate-500 uppercase tracking-wider">
+                    <span class="w-5 h-5 bg-slate-200 text-slate-700 flex items-center justify-center rounded-full text-[10px]">1</span>
+                    Datos de la Entrega (Destinatario)
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">¿Quién retira?</label>
+                        <select name="retirado_por" required
+                                class="block w-full border border-slate-300 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-primary-550 text-base sm:text-sm shadow-sm bg-white text-slate-800 font-bold">
+                            <option value="Titular">Titular: {{.Persona.Apellido}}, {{.Persona.Nombre}}</option>
+                            {{range .Autorizaciones}}
+                            <option value="Tercero: {{.AutorizadoNombre}} (DNI: {{.AutorizadoDNI}})">Autorizado: {{.AutorizadoNombre}} ({{.ParentescoRelacion}})</option>
+                            {{end}}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Fecha (Dejar vacío para el momento actual)</label>
+                        <input type="datetime-local" name="fecha_entrega"
+                               class="block w-full border border-slate-300 rounded-xl py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-primary-550 text-base sm:text-sm shadow-sm bg-white text-slate-700 font-medium">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paso 2: Detalle de Artículos -->
+            <div class="space-y-4">
+                <div class="flex items-center gap-2 text-xs font-black text-slate-500 uppercase tracking-wider">
+                    <span class="w-5 h-5 bg-slate-200 text-slate-700 flex items-center justify-center rounded-full text-[10px]">2</span>
+                    Listado de Artículos e Insumos
+                </div>
+                
+                <div id="items-entrega-container" class="space-y-3">
+                    <!-- Fila inicial (Primer Artículo) -->
+                    <div class="flex flex-col md:flex-row items-stretch md:items-center gap-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl relative shadow-sm">
+                        <div class="flex-1 min-w-[200px]">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Artículo disponible</label>
+                            <select name="articulo_id" required onchange="updateSubsidioRow(this)"
+                                    class="block w-full border border-slate-300 rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-550 text-sm bg-white font-bold text-slate-700">
+                                <option value="" data-categoria="" data-abonado="0" data-subsidio="0">-- Seleccionar Artículo --</option>
+                                <option value="0" data-categoria="MERCADERIA" data-abonado="0" data-subsidio="0">-- Artículo Personalizado (Escribir abajo) --</option>
+                                {{range .Articulos}}
+                                <option value="{{.ID}}" data-categoria="{{.Categoria}}" data-abonado="{{.MontoAbonado}}" data-subsidio="{{.MontoSubsidio}}">{{.Nombre}} (Stock: {{.StockActual}})</option>
+                                {{end}}
+                            </select>
+                            <div class="mt-2 hidden seccion-articulo-nuevo-row">
+                                <input type="text" name="articulo_nombre_nuevo" placeholder="Nombre del artículo nuevo (ej: Colchón)"
+                                       class="block w-full border border-slate-300 rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-550 text-sm text-slate-800 font-medium">
+                            </div>
+                        </div>
+
+                        <div class="w-full md:w-32">
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-left md:text-center">Cantidad</label>
+                            <input type="number" name="cantidad" min="1" value="1" required oninput="updateAmountsForQty(this)"
+                                   class="block w-full border border-slate-300 rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-550 text-sm bg-white text-center font-bold text-slate-800">
+                        </div>
+
+                        <!-- Campos de Subsidio (Se muestran si es un subsidio) -->
+                        <div class="flex-1 grid grid-cols-2 gap-2 hidden seccion-subsidio-row p-3 bg-emerald-50 border border-emerald-100 rounded-xl">
+                            <div>
+                                <label class="block text-[9px] font-black text-emerald-800 uppercase mb-0.5">Abonado ($)</label>
+                                <input type="number" step="0.01" name="monto_abonado" placeholder="0.00" min="0" value="0.00"
+                                       class="block w-full border border-slate-300 rounded-lg py-1.5 px-2 text-xs bg-white text-slate-800 font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-black text-emerald-800 uppercase mb-0.5">Subsidio ($)</label>
+                                <input type="number" step="0.01" name="monto_subsidio" placeholder="0.00" min="0" value="0.00" readonly
+                                       class="block w-full border border-slate-200 rounded-lg py-1.5 px-2 text-xs bg-emerald-100/50 text-emerald-950 font-bold cursor-not-allowed">
+                            </div>
+                        </div>
+
+                        <!-- Botón Quitar vacío para la primera fila -->
+                        <div class="w-12 h-10 hidden md:block"></div>
+                    </div>
+                </div>
+
+                <!-- Botón Agregar Insumo debajo de la lista -->
+                <div class="pt-2">
+                    <button type="button" onclick="addDeliveryRow()"
+                            class="inline-flex items-center px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-primary-600 bg-white hover:bg-primary-50 hover:border-primary-300 transition-colors shadow-sm">
+                        <svg class="w-4 h-4 mr-1.5 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+                        </svg>
+                        + Agregar Insumo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Botón de Envío Prominente -->
+            <div class="flex flex-col sm:flex-row justify-end pt-4 border-t border-slate-100 gap-3">
+                <button type="submit" 
+                        class="w-full sm:w-auto inline-flex justify-center items-center py-3.5 px-10 border border-transparent rounded-xl text-sm font-black text-white bg-primary-600 hover:bg-primary-700 shadow-md hover:shadow-lg transition-all">
+                    <svg class="h-5 w-5 mr-2 text-sky-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4" />
+                    </svg>
+                    Confirmar y Registrar Entrega
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Historial de Entregas Recientes (Grouped Table) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-200 hover:shadow-md">
+        <div class="bg-slate-50/80 px-6 py-4 border-b border-slate-150 flex items-center space-x-2">
+            <span class="p-2 bg-slate-600 text-white rounded-xl shadow-sm">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </span>
+            <div>
+                <h3 class="text-lg font-bold text-slate-800">Historial de Entregas Registradas</h3>
+                <p class="text-xs text-slate-400">Últimos registros de insumos retirados por este titular o terceros.</p>
+            </div>
+        </div>
+
+        <div class="p-6">
+            {{if .GroupedEntregas}}
+            <!-- Vista Mobile (Cards apiladas) -->
+            <div class="block md:hidden space-y-4">
+                {{range .GroupedEntregas}}
+                <div class="bg-white border border-slate-150 rounded-2xl p-4 shadow-sm space-y-3">
+                    <div class="flex justify-between items-start">
+                        <span class="text-[10px] font-mono font-bold text-slate-400 bg-slate-50 border border-slate-100 rounded px-2 py-0.5">{{.FechaStr}}</span>
+                        <span class="bg-slate-150 px-2 py-0.5 rounded text-slate-700 text-[10px] font-black uppercase tracking-wider">Cant: {{.Cantidad}}</span>
+                    </div>
+                    
+                    <div class="space-y-1">
+                        {{range .Articulos}}
+                        <div class="font-extrabold text-slate-900 text-sm leading-snug">{{.}}</div>
+                        {{end}}
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                        {{range .Categorias}}
+                        <span class="px-2 py-0.5 bg-slate-100 border border-slate-200 rounded-lg text-[9px] font-bold uppercase tracking-wider text-slate-500">{{.}}</span>
+                        {{end}}
+                        <span class="ml-auto bg-slate-100 px-2.5 py-0.5 rounded text-slate-600 text-[10px] font-bold">Retira: {{.RetiradoPor}}</span>
+                    </div>
+
+                    <div class="border-t border-slate-100 pt-3 flex justify-end">
+                        <a href="/api/entregas/multiple/comprobante?ids={{.IDs}}" target="_blank"
+                           class="w-full inline-flex justify-center items-center px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 active:bg-slate-100 shadow-sm transition-all gap-1.5">
+                            <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            Reimprimir Comprobante
+                        </a>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+
+            <!-- Vista Desktop (Tabla clásica) -->
+            <div class="hidden md:block overflow-x-auto border border-slate-200 rounded-2xl shadow-sm">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold">
+                        <tr>
+                            <th class="px-5 py-3.5 text-left">Fecha de Entrega</th>
+                            <th class="px-5 py-3.5 text-left">Artículos / Insumos Entregados</th>
+                            <th class="px-5 py-3.5 text-left">Categoría</th>
+                            <th class="px-5 py-3.5 text-right">Cant. Total</th>
+                            <th class="px-5 py-3.5 text-left">Retirado Por</th>
+                            <th class="px-5 py-3.5 text-right">Comprobante</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-700 bg-white font-semibold">
+                        {{range .GroupedEntregas}}
+                        <tr class="hover:bg-slate-50/50 transition-colors">
+                            <td class="px-5 py-4 font-mono text-slate-500 whitespace-nowrap">{{.FechaStr}}</td>
+                            <td class="px-5 py-4">
+                                <div class="space-y-1">
+                                    {{range .Articulos}}
+                                    <div class="font-extrabold text-slate-900 leading-tight">{{.}}</div>
+                                    {{end}}
+                                </div>
+                            </td>
+                            <td class="px-5 py-4">
+                                <div class="flex flex-wrap gap-1">
+                                    {{range .Categorias}}
+                                    <span class="px-2.5 py-0.5 bg-slate-100 border border-slate-200 rounded-lg text-[9px] font-bold uppercase tracking-wider text-slate-500">{{.}}</span>
+                                    {{end}}
+                                </div>
+                            </td>
+                            <td class="px-5 py-4 text-right font-mono font-black text-slate-800 text-sm">{{.Cantidad}}</td>
+                            <td class="px-5 py-4 text-slate-700 whitespace-nowrap">
+                                <span class="bg-slate-100 px-2 py-1 rounded text-slate-700 text-[10px] font-bold">{{.RetiradoPor}}</span>
+                            </td>
+                            <td class="px-5 py-4 text-right">
+                                <a href="/api/entregas/multiple/comprobante?ids={{.IDs}}" target="_blank"
+                                   class="inline-flex justify-center items-center px-3.5 py-1.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 hover:text-primary-600 shadow-sm transition-all">
+                                    <svg class="mr-1.5 h-3.5 w-3.5 text-slate-500 hover:text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                    </svg>
+                                    Reimprimir
+                                </a>
+                            </td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{else}}
+            <div class="text-center py-10 text-slate-400 italic border border-dashed border-slate-200 rounded-2xl bg-slate-50/50 text-sm">
+                No se registran entregas previas cargadas en este perfil de padrón.
+            </div>
+            {{end}}
+        </div>
+    </div>
+
+    <!-- Fila inferior: Autorizaciones de Retiro -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Listado de Autorizaciones -->
+        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-200 hover:shadow-md">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center space-x-2">
+                <span class="p-1.5 bg-slate-600 text-white rounded-lg">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                </span>
+                <h3 class="text-base font-bold text-slate-800">Terceros Autorizados para Retiro de Insumos</h3>
+            </div>
+            
+            <div class="p-6">
+                {{if .Autorizaciones}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {{range .Autorizaciones}}
+                    <div class="flex flex-col justify-between p-4 bg-slate-50 border border-slate-200 rounded-2xl shadow-sm hover:border-primary-200 transition-colors">
+                        <div class="flex items-start justify-between w-full">
+                            <div class="space-y-1">
+                                <div class="font-bold text-slate-800 text-sm leading-tight">{{.AutorizadoNombre}}</div>
+                                <div class="text-xs text-slate-500 font-semibold font-mono">DNI: {{.AutorizadoDNI}}</div>
+                                <div class="text-xs text-primary-600 font-bold uppercase tracking-wider">Vínculo: {{if .ParentescoRelacion}}{{.ParentescoRelacion}}{{else}}—{{end}}</div>
+                            </div>
+                            {{if not .EsMiembroFamilia}}
+                            <button type="button"
+                                    hx-delete="/api/v1/mercaderia/autorizaciones/{{.ID}}"
+                                    hx-target="#panel-resultado"
+                                    hx-confirm="¿Está seguro de revocar la autorización para {{.AutorizadoNombre}}?"
+                                    class="text-red-600 hover:text-red-800 hover:bg-red-50 p-2 rounded-xl border border-transparent hover:border-red-200 transition-colors font-bold text-xs">
+                                Revocar
+                            </button>
+                            {{end}}
+                        </div>
+
+                        {{if .SugerenciasPadron}}
+                        <div class="mt-3 bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-[11px] space-y-1.5 w-full">
+                            <div class="font-bold text-amber-900 flex items-center gap-1">
+                                <svg class="h-3.5 w-3.5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Coincidencia en Padrón (¿Es él/ella?):</span>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                {{range .SugerenciasPadron}}
+                                <button type="button"
+                                        hx-post="/api/v1/mercaderia/autorizaciones/{{$.ID}}/link"
+                                        hx-vals='{"target_dni": "{{.DNI}}"}'
+                                        hx-target="#panel-resultado"
+                                        hx-confirm="¿Desea vincular esta autorización con el perfil real de {{.Apellido}}, {{.Nombre}} (DNI: {{.DNI}})?"
+                                        class="w-full text-left px-2 py-1 bg-white hover:bg-amber-100 text-slate-700 hover:text-amber-950 rounded border border-amber-200 transition-all font-semibold flex justify-between items-center cursor-pointer">
+                                    <span>{{.Apellido}}, {{.Nombre}}</span>
+                                    <span class="font-mono text-amber-800 text-[10px]">DNI: {{.DNI}} (Vincular)</span>
+                                </button>
+                                {{end}}
+                            </div>
+                        </div>
+                        {{end}}
+                    </div>
+                    {{end}}
+                </div>
+                {{else}}
+                <div class="text-center py-10 text-slate-400 italic border border-dashed border-slate-200 rounded-2xl bg-slate-50/50 text-sm">
+                    No se registran autorizaciones de terceros autorizados para retirar mercadería.
+                </div>
+                {{end}}
+            </div>
+        </div>
+
+        <!-- Formulario Carga de Autorización -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-200 hover:shadow-md">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center space-x-2">
+                <span class="p-1.5 bg-primary-600 text-white rounded-lg">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.11" />
+                    </svg>
+                </span>
+                <h3 class="text-base font-bold text-slate-800">Añadir Autorización</h3>
+            </div>
+            
+            <form hx-post="/api/v1/mercaderia/autorizaciones" hx-target="#panel-resultado" class="p-6 space-y-4">
+                <input type="hidden" name="titular_dni" value="{{.Persona.DNI}}">
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">DNI del Autorizado</label>
+                    <input type="text" name="autorizado_dni" id="auth-autorizado-dni" oninput="autoLookupAuthorizedDni(this)" required placeholder="Ej: 38442890"
+                           class="block w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-550 text-slate-855 font-medium">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Nombre Completo</label>
+                    <input type="text" name="autorizado_nombre" id="auth-autorizado-nombre" required placeholder="Ej: Maria de los Angeles"
+                           class="block w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-550 text-slate-855 font-medium">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Vínculo / Relación</label>
+                    <input type="text" name="parentesco_relacion" placeholder="Ej: Madre, Hijo, Vecino de confianza"
+                           class="block w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-550 text-slate-855 font-medium">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Domicilio / Dirección</label>
+                    <input type="text" name="autorizado_direccion" placeholder="Ej: Av. San Martín 123 (Vacío para usar la del titular)"
+                           class="block w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-550 text-slate-855 font-medium">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">¿Vincular al Grupo Familiar?</label>
+                    <select name="vincular_parentesco"
+                            class="block w-full border border-slate-300 rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-550 text-sm bg-white font-bold text-slate-700">
+                        <option value="">No vincular (Solo Autorizado de retiro)</option>
+                        <option value="MADRE">Vincular como Madre (Convive)</option>
+                        <option value="PADRE">Vincular como Padre (Convive)</option>
+                        <option value="HIJO">Vincular como Hijo/a (Convive)</option>
+                        <option value="CONYUGE">Vincular como Cónyuge (Convive)</option>
+                        <option value="ABUELO">Vincular como Abuelo/a (Convive)</option>
+                        <option value="OTRO">Vincular como Otro Familiar (Convive)</option>
+                    </select>
+                </div>
+
+                <button type="submit"
+                        class="w-full inline-flex justify-center items-center py-3 px-4 border border-transparent rounded-xl text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-md transition-all mt-2">
+                    Añadir Autorizado
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Fila Subsidios y Vales Digitales -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+        
+        <!-- Historial de Subsidios/Vales -->
+        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-200 hover:shadow-md">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <span class="p-1.5 bg-slate-600 text-white rounded-lg">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </span>
+                    <h3 class="text-base font-bold text-slate-800">Actas de Subsidios y Vales Emitidos</h3>
+                </div>
+                <button type="button" id="btn-reload-subsidios"
+                        hx-get="/api/v1/personas/{{.Persona.DNI}}/subsidios"
+                        hx-target="#subsidios-list-container"
+                        class="px-2.5 py-1 text-[11px] font-bold text-slate-500 hover:text-slate-800 border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">
+                    Actualizar
+                </button>
+            </div>
+            
+            <!-- Listado de Subsidios cargados via HTMX -->
+            <div id="subsidios-list-container" 
+                 hx-get="/api/v1/personas/{{.Persona.DNI}}/subsidios" 
+                 hx-trigger="load" 
+                 class="p-6">
+                <div class="flex items-center justify-center py-6 text-slate-400 text-xs">
+                    <svg class="animate-spin h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Cargando historial de subsidios...
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario para Emitir Subsidio -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 transition-all duration-200 hover:shadow-md space-y-4">
+            <div class="flex items-center space-x-2 pb-2 border-b border-slate-100">
+                <span class="p-1 bg-primary-50 text-primary-600 rounded">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </span>
+                <h3 class="text-sm font-bold text-slate-800">Emitir Nuevo Subsidio</h3>
+            </div>
+
+            <form hx-post="/api/v1/mercaderia/subsidios/crear" 
+                  hx-target="#subsidio-error-container" 
+                  hx-swap="innerHTML"
+                  class="space-y-4">
+                
+                <input type="hidden" name="dni" value="{{.Persona.DNI}}">
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Tipo de Subsidio</label>
+                    <select name="tipo" id="subsidio-tipo-select" onchange="toggleTipoPersonalizado()"
+                            class="block w-full border border-slate-300 rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-550 text-sm bg-white font-bold text-slate-700">
+                        <option value="GARRAFA">Garrafa Social (Vales)</option>
+                        <option value="MEDICAMENTO">Medicamento / Salud (Variable)</option>
+                        {{range .Articulos}}
+                            {{if eq .Categoria "SUBSIDIO"}}
+                                <option value="{{.Nombre}}">{{.Nombre}}</option>
+                            {{end}}
+                        {{end}}
+                        <option value="OTRO">Otro (Especificar...)</option>
+                    </select>
+                </div>
+
+                <div id="tipo-personalizado-container" class="hidden">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Especifique el Tipo de Subsidio</label>
+                    <input type="text" name="tipo_personalizado" placeholder="Ej: PAÑALES, PASAJES, etc."
+                           class="block w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-550 text-slate-855 font-medium">
+                </div>
+
+                <script>
+                    function toggleTipoPersonalizado() {
+                        const select = document.getElementById('subsidio-tipo-select');
+                        const container = document.getElementById('tipo-personalizado-container');
+                        if (select && container) {
+                            if (select.value === 'OTRO') {
+                                container.classList.remove('hidden');
+                                container.querySelector('input').setAttribute('required', 'required');
+                            } else {
+                                container.classList.add('hidden');
+                                container.querySelector('input').removeAttribute('required');
+                            }
+                        }
+                    }
+                </script>
+
+                <div id="subsidio-monto-container">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Monto Autorizado / Valor ($)</label>
+                    <input type="text" name="monto" required placeholder="Ej: 5000.00 o Orden de Compra"
+                           class="block w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-550 text-slate-855 font-medium">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">WhatsApp / Celular del Beneficiario (Opcional)</label>
+                    <input type="text" name="telefono" value="{{.Persona.Telefono}}" placeholder="Ej: 3402506339"
+                           class="block w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-550 text-slate-855 font-medium">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Observaciones</label>
+                    <textarea name="observaciones" placeholder="Ej: Autorizado por Clarisa Moffa. Receta adjunta." rows="2"
+                               class="block w-full border border-slate-300 rounded-xl px-4 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary-550 text-slate-855 font-medium"></textarea>
+                </div>
+
+                <div id="subsidio-error-container"></div>
+
+                <button type="submit"
+                        class="w-full inline-flex justify-center items-center py-3 px-4 border border-transparent rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md transition-all mt-2">
+                    Emitir y Enviar por Mail a Contaduría
+                </button>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<!-- Plantilla de opciones de artículos para Javascript -->
+<div id="articulo-select-template" class="hidden">
+    <option value="0" data-categoria="MERCADERIA" data-abonado="0" data-subsidio="0">-- Artículo Personalizado (Escribir abajo) --</option>
+    {{range .Articulos}}
+    <option value="{{.ID}}" data-categoria="{{.Categoria}}" data-abonado="{{.MontoAbonado}}" data-subsidio="{{.MontoSubsidio}}">{{.Nombre}} (Stock: {{.StockActual}})</option>
+    {{end}}
+</div>
+
+<script>
+// Hide dashboard elements when ficha is loaded
+document.getElementById('contenedor-buscador')?.classList.add('hidden');
+document.getElementById('contenedor-recientes')?.classList.add('hidden');
+// Ocultar también el monitoreo de oficinas (details)
+const oficinasPanel = document.querySelector('details.group');
+if (oficinasPanel) {
+    oficinasPanel.classList.add('hidden');
+}
+
+function volverBusqueda() {
+    // Show elements again
+    document.getElementById('contenedor-buscador')?.classList.remove('hidden');
+    document.getElementById('contenedor-recientes')?.classList.remove('hidden');
+    
+    // Volver a mostrar el panel de oficinas
+    const oficinasPanel = document.querySelector('details.group');
+    if (oficinasPanel) {
+        oficinasPanel.classList.remove('hidden');
+    }
+    
+    // Clear search query
+    const inputBuscador = document.getElementById('buscador-dni');
+    if (inputBuscador) {
+        inputBuscador.value = '';
+    }
+    
+    // Reset panel-resultado to placeholder
+    const panel = document.getElementById('panel-resultado');
+    if (panel) {
+        panel.innerHTML = `
+            <div class="bg-slate-100 border border-dashed border-slate-300 rounded-xl p-12 text-center text-slate-500">
+                <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-slate-900">Sin búsqueda activa</h3>
+                <p class="mt-1 text-sm text-slate-500">Ingrese un DNI arriba para consultar o dar de alta una nueva persona.</p>
+            </div>
+        `;
+    }
+}
+
+// Toggle function for tools menu
+function toggleAdminMenu() {
+    const dropdown = document.getElementById('admin-menu-dropdown');
+    dropdown.classList.toggle('hidden');
+}
+
+// Close the dropdown when clicking outside
+document.addEventListener('click', function(event) {
+    const container = document.getElementById('admin-menu-container');
+    const dropdown = document.getElementById('admin-menu-dropdown');
+    if (container && !container.contains(event.target)) {
+        dropdown.classList.add('hidden');
+    }
+});
+
+function addDeliveryRow() {
+    const container = document.getElementById('items-entrega-container');
+    
+    const newRow = document.createElement('div');
+    newRow.className = "flex flex-col md:flex-row items-stretch md:items-center gap-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl relative mt-3 animate-fade-in shadow-sm";
+    newRow.innerHTML = `
+        <div class="flex-1 min-w-[200px]">
+            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Artículo disponible</label>
+            <select name="articulo_id" required onchange="updateSubsidioRow(this)"
+                    class="block w-full border border-slate-300 rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-550 text-sm bg-white font-bold text-slate-700">
+                <option value="" data-categoria="" data-abonado="0" data-subsidio="0">-- Seleccionar Artículo --</option>
+                ${document.getElementById('articulo-select-template').innerHTML}
+            </select>
+            <div class="mt-2 hidden seccion-articulo-nuevo-row">
+                <input type="text" name="articulo_nombre_nuevo" placeholder="Nombre del artículo nuevo (ej: Colchón)"
+                       class="block w-full border border-slate-300 rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-550 text-sm text-slate-800 font-medium">
+            </div>
+        </div>
+        <div class="w-full md:w-32">
+            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-left md:text-center">Cantidad</label>
+            <input type="number" name="cantidad" min="1" value="1" required oninput="updateAmountsForQty(this)"
+                   class="block w-full border border-slate-300 rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-550 text-sm bg-white text-center font-bold text-slate-800">
+        </div>
+        <div class="flex-1 grid grid-cols-2 gap-2 hidden seccion-subsidio-row p-3 bg-emerald-50 border border-emerald-100 rounded-xl">
+            <div>
+                <label class="block text-[9px] font-black text-emerald-800 uppercase mb-0.5">Abonado ($)</label>
+                <input type="number" step="0.01" name="monto_abonado" placeholder="0.00" min="0" value="0.00"
+                       class="block w-full border border-slate-300 rounded-lg py-1.5 px-2 text-xs bg-white text-slate-800 font-bold">
+            </div>
+            <div>
+                <label class="block text-[9px] font-black text-emerald-800 uppercase mb-0.5">Subsidio ($)</label>
+                <input type="number" step="0.01" name="monto_subsidio" placeholder="0.00" min="0" value="0.00" readonly
+                       class="block w-full border border-slate-200 rounded-lg py-1.5 px-2 text-xs bg-emerald-100/50 text-emerald-950 font-bold cursor-not-allowed">
+            </div>
+        </div>
+        <button type="button" onclick="this.closest('.flex').remove()" 
+                class="w-full md:w-auto px-4 py-2.5 border border-red-200 text-red-700 bg-red-50 hover:bg-red-100 font-bold rounded-xl text-xs transition-colors md:mt-4 shadow-sm">
+            Quitar
+        </button>
+    `;
+    container.appendChild(newRow);
+}
+
+function updateAmountsForQty(qtyInput) {
+    const row = qtyInput.closest('.flex');
+    const selectEl = row.querySelector('select[name="articulo_id"]');
+    if (!selectEl) return;
+    const selectedOption = selectEl.options[selectEl.selectedIndex];
+    const categoria = selectedOption.getAttribute('data-categoria') || '';
+    const unitAbonado = parseFloat(selectedOption.getAttribute('data-abonado')) || 0;
+    const unitSubsidio = parseFloat(selectedOption.getAttribute('data-subsidio')) || 0;
+    
+    const qty = parseInt(qtyInput.value) || 1;
+    
+    const abonadoInput = row.querySelector('input[name="monto_abonado"]');
+    const subsidioInput = row.querySelector('input[name="monto_subsidio"]');
+    
+    if (categoria === 'Subsidio') {
+        if (subsidioInput) {
+            subsidioInput.value = (unitSubsidio * qty).toFixed(2);
+        }
+        if (abonadoInput) {
+            abonadoInput.value = (unitAbonado * qty).toFixed(2);
+        }
+    }
+}
+
+function updateSubsidioRow(selectEl) {
+    const selectedValue = selectEl.value;
+    if (selectedValue === undefined || selectedValue === null) return;
+
+    const currentRow = selectEl.closest('.flex');
+    const container = document.getElementById('items-entrega-container');
+    const allSelects = container.querySelectorAll('select[name="articulo_id"]');
+    
+    const seccionArticuloNuevo = currentRow.querySelector('.seccion-articulo-nuevo-row');
+    const inputArticuloNuevo = currentRow.querySelector('input[name="articulo_nombre_nuevo"]');
+    
+    if (selectedValue === "0") {
+        if (seccionArticuloNuevo) seccionArticuloNuevo.classList.remove('hidden');
+        if (inputArticuloNuevo) {
+            inputArticuloNuevo.required = true;
+            inputArticuloNuevo.focus();
+        }
+    } else {
+        if (seccionArticuloNuevo) seccionArticuloNuevo.classList.add('hidden');
+        if (inputArticuloNuevo) {
+            inputArticuloNuevo.required = false;
+            inputArticuloNuevo.value = '';
+        }
+    }
+
+    let duplicateRow = null;
+    if (selectedValue !== "0" && selectedValue !== "") {
+        for (let s of allSelects) {
+            if (s !== selectEl && s.value === selectedValue) {
+                duplicateRow = s.closest('.flex');
+                break;
+            }
+        }
+    }
+
+    if (duplicateRow) {
+        // Merge this row into duplicateRow
+        const currentQtyInput = currentRow.querySelector('input[name="cantidad"]');
+        const qtyToAdd = parseInt(currentQtyInput.value) || 1;
+
+        const existingQtyInput = duplicateRow.querySelector('input[name="cantidad"]');
+        const existingQty = parseInt(existingQtyInput.value) || 1;
+        const newQty = existingQty + qtyToAdd;
+        existingQtyInput.value = newQty;
+
+        // If it's a Subsidio, update values accordingly
+        const selectedOption = selectEl.options[selectEl.selectedIndex];
+        const categoria = selectedOption.getAttribute('data-categoria') || '';
+        const unitAbonado = parseFloat(selectedOption.getAttribute('data-abonado')) || 0;
+        const unitSubsidio = parseFloat(selectedOption.getAttribute('data-subsidio')) || 0;
+
+        const existingAbonadoInput = duplicateRow.querySelector('input[name="monto_abonado"]');
+        const existingSubsidioInput = duplicateRow.querySelector('input[name="monto_subsidio"]');
+
+        if (categoria === 'Subsidio') {
+            if (existingSubsidioInput) {
+                existingSubsidioInput.value = (unitSubsidio * newQty).toFixed(2);
+            }
+            if (existingAbonadoInput) {
+                const currentAbonadoVal = parseFloat(currentRow.querySelector('input[name="monto_abonado"]').value) || 0;
+                const existingAbonadoVal = parseFloat(existingAbonadoInput.value) || 0;
+                if (existingAbonadoVal === 0 || existingAbonadoVal === unitAbonado) {
+                    existingAbonadoInput.value = (unitAbonado * newQty).toFixed(2);
+                } else {
+                    existingAbonadoInput.value = (existingAbonadoVal + (currentAbonadoVal || unitAbonado)).toFixed(2);
+                }
+            }
+        }
+
+        // Visual feedback (ring flash)
+        duplicateRow.classList.add('ring-2', 'ring-emerald-500', 'transition-all', 'duration-300');
+        setTimeout(() => {
+            duplicateRow.classList.remove('ring-2', 'ring-emerald-500');
+        }, 1000);
+
+        // Remove the current row
+        currentRow.remove();
+        return;
+    }
+
+    const selectedOption = selectEl.options[selectEl.selectedIndex];
+    const categoria = selectedOption ? (selectedOption.getAttribute('data-categoria') || '') : '';
+    const abonado = selectedOption ? (selectedOption.getAttribute('data-abonado') || '0') : '0';
+    const subsidio = selectedOption ? (selectedOption.getAttribute('data-subsidio') || '0') : '0';
+    
+    const seccionSubsidio = currentRow.querySelector('.seccion-subsidio-row');
+    const abonadoInput = currentRow.querySelector('input[name="monto_abonado"]');
+    const subsidioInput = currentRow.querySelector('input[name="monto_subsidio"]');
+    const qtyInput = currentRow.querySelector('input[name="cantidad"]');
+    const qty = parseInt(qtyInput.value) || 1;
+    
+    if (categoria === 'Subsidio') {
+        if (seccionSubsidio) seccionSubsidio.classList.remove('hidden');
+        
+        const valAbonado = parseFloat(abonado);
+        const valSubsidio = parseFloat(subsidio);
+        
+        if (abonadoInput) {
+            abonadoInput.value = valAbonado > 0 ? (valAbonado * qty).toFixed(2) : '0.00';
+        }
+        if (subsidioInput) {
+            subsidioInput.value = valSubsidio > 0 ? (valSubsidio * qty).toFixed(2) : '0.00';
+        }
+    } else {
+        if (seccionSubsidio) seccionSubsidio.classList.add('hidden');
+        if (abonadoInput) abonadoInput.value = '0.00';
+        if (subsidioInput) subsidioInput.value = '0.00';
+    }
+}
+
+var currentDniBase64 = '';
+var currentDniFilename = 'dni.jpg';
+
+function zoomDni(base64Data, title, filename) {
+    if (!base64Data) return;
+    currentDniBase64 = base64Data;
+    currentDniFilename = filename;
+    document.getElementById('dni-zoom-img').src = base64Data;
+    document.getElementById('dni-zoom-title').textContent = title;
+    
+    const modal = document.getElementById('dni-zoom-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeDniZoom() {
+    const modal = document.getElementById('dni-zoom-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.getElementById('dni-zoom-img').src = '';
+}
+
+function downloadWebPAsJpg(base64Data, filename) {
+    const img = new Image();
+    img.src = base64Data;
+    img.onload = function() {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        
+        canvas.toBlob(function(blob) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+        }, 'image/jpeg', 0.9);
+    };
+}
+
+// Add event listener for click outside the modal content to close it
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('dni-zoom-modal');
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeDniZoom();
+            }
+        });
+    }
+});
+
+// Autocomplete authorized person's name using database lookup by DNI
+function autoLookupAuthorizedDni(inputEl) {
+    const dni = inputEl.value.trim();
+    if (dni.length < 6) return; // Lookup only if at least 6 characters are typed
+    
+    fetch(`/api/v1/personas/${dni}`)
+        .then(response => {
+            if (!response.ok) throw new Error("Not found");
+            return response.json();
+        })
+        .then(res => {
+            if (res.success && res.data) {
+                const nameInput = document.getElementById('auth-autorizado-nombre');
+                if (nameInput) {
+                    nameInput.value = `${res.data.nombre} ${res.data.apellido}`;
+                    nameInput.classList.add('ring-2', 'ring-emerald-500');
+                    setTimeout(() => {
+                        nameInput.classList.remove('ring-2', 'ring-emerald-500');
+                    }, 1000);
+                }
+            }
+        })
+        .catch(err => {
+            // Ignore error since the persona may not exist in the database (custom third-party authorized)
+        });
+}
+</script>
+
+<!-- Modal para ampliar DNI con opción de minimizar y descargar como JPG -->
+<div id="dni-zoom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-100 flex flex-col animate-in fade-in zoom-in-95 duration-150">
+        <!-- Modal Header -->
+        <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider" id="dni-zoom-title">Ampliación de DNI</h3>
+            <div class="flex items-center space-x-2">
+                <button type="button" 
+                        onclick="if (currentDniBase64) downloadWebPAsJpg(currentDniBase64, currentDniFilename)"
+                        class="inline-flex items-center px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition-all">
+                    <svg class="h-3.5 w-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Descargar JPG
+                </button>
+                <button type="button" onclick="closeDniZoom()" class="inline-flex items-center px-3 py-1.5 bg-slate-200 hover:bg-slate-350 text-slate-700 text-xs font-bold rounded-lg transition-all">
+                    <svg class="h-3.5 w-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    Minimizar
+                </button>
+            </div>
+        </div>
+        <!-- Modal Content -->
+        <div class="p-4 flex justify-center items-center bg-slate-100 max-h-[75vh] overflow-hidden">
+            <img id="dni-zoom-img" src="" alt="DNI ampliado" class="max-w-full max-h-[70vh] object-contain rounded-lg border border-slate-200 shadow-md">
+        </div>
+    </div>
+</div>
+

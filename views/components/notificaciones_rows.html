@@ -1,0 +1,74 @@
+{{range .Destinatarios}}
+<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-slate-50/70 hover:bg-slate-100/80 rounded-xl border border-slate-200 transition-colors duration-150">
+    <!-- Info principal -->
+    <div class="flex items-center gap-3 flex-1 min-w-0">
+        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-sm uppercase">
+            {{slice .Apellido 0 1}}{{slice .Nombre 0 1}}
+        </div>
+        <div class="min-w-0">
+            <div class="font-semibold text-slate-900 text-sm">{{.Apellido}}, {{.Nombre}}</div>
+            <div class="text-xs text-slate-500 truncate" title="{{if .Email}}{{.Email}}{{end}}">
+                {{if .Email}}
+                    <span class="font-mono">{{.Email}}</span>
+                {{else}}
+                    <span class="italic text-slate-400">Sin correo electrónico</span>
+                {{end}}
+            </div>
+        </div>
+    </div>
+
+    <!-- Vulnerabilidad -->
+    <div class="flex-shrink-0">
+        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-200/80 text-slate-700 border border-slate-300">
+            {{.CalidadPersona}}
+        </span>
+    </div>
+
+    <!-- Ultimo Aviso -->
+    <div class="flex-shrink-0 text-center min-w-[120px]">
+        <div class="text-[10px] font-semibold text-slate-400 uppercase">Último Aviso</div>
+        {{if .UltimaNotificacion}}
+            <div class="text-xs font-mono text-slate-600">{{.UltimaNotificacion.Format "02/01/2006 15:04"}}</div>
+        {{else}}
+            <div class="text-xs italic text-slate-400">Nunca</div>
+        {{end}}
+    </div>
+
+    <!-- Acciones -->
+    <div class="flex items-center gap-2 flex-shrink-0">
+        {{if .Email}}
+        <button hx-post="/api/notificaciones/enviar/individual/{{.DNI}}" 
+                hx-include="[name='tipo_alerta']"
+                hx-target="this" 
+                hx-swap="outerHTML"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-50 text-sky-700 rounded-lg hover:bg-sky-100 transition-colors border border-sky-200 text-xs font-medium"
+                title="Enviar correo a {{.Nombre}}">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            Email
+        </button>
+        {{end}}
+        {{if .Telefono}}
+        {{ $formated := formatPhone .Telefono }}
+        {{if $formated}}
+        <button onclick="enviarWhatsApp('{{$formated}}', '{{.Nombre}}')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors border border-emerald-200 text-xs font-medium"
+                title="Enviar WhatsApp a {{.Nombre}}">
+            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.035-3.302c1.7.101 3.29.569 4.7.572 5.405 0 9.803-4.381 9.806-9.761.002-2.605-1.002-5.054-2.829-6.884C15.94 2.793 13.493 1.79 10.895 1.79 5.486 1.79 1.09 6.171 1.086 11.55c-.001 2.03.529 4.01 1.536 5.75L1.584 21l3.907-1.025c1.617.879 3.42 1.346 5.343 1.346l-.742-.023zM18.02 14.83c-.33-.165-1.952-.963-2.251-1.072-.3-.11-.518-.165-.736.165-.219.33-.847 1.072-1.037 1.292-.19.22-.382.248-.711.083-.33-.165-1.393-.513-2.653-1.637-1.007-.899-1.687-2.009-1.885-2.339-.197-.33-.021-.508.144-.672.148-.148.33-.385.496-.578.165-.193.22-.33.33-.55.11-.22.055-.413-.028-.578-.083-.165-.736-1.773-1.009-2.433-.266-.64-.537-.552-.736-.562-.19-.01-.408-.012-.626-.012-.218 0-.573.082-.873.413-.3.33-1.145 1.117-1.145 2.724 0 1.607 1.172 3.161 1.336 3.38.165.22 2.307 3.523 5.589 4.943.78.337 1.389.539 1.864.69.784.249 1.497.214 2.061.129.629-.094 1.952-.797 2.225-1.527.273-.73.273-1.35.191-1.487-.082-.137-.3-.22-.63-.385z"/>
+            </svg>
+            WhatsApp
+        </button>
+        {{end}}
+        {{end}}
+    </div>
+</div>
+{{else}}
+<div class="flex flex-col items-center justify-center py-12 text-slate-400">
+    <svg class="h-12 w-12 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+    <span class="text-sm italic">No se encontraron beneficiarios con medios de contacto.</span>
+</div>
+{{end}}

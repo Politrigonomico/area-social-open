@@ -1,0 +1,110 @@
+<div class="max-w-xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-xl p-8 text-center space-y-6 animate-fade-in my-6">
+    
+    {{if .EmailSent}}
+        <!-- CASE B: Has Email (Automatic send) -->
+        <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-emerald-50 text-emerald-600">
+            <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+
+        <div class="space-y-2">
+            <h3 class="text-2xl font-bold text-slate-800 tracking-tight">¡Entrega con éxito!</h3>
+            <p class="text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-xl py-2.5 px-4 inline-block">
+                Comprobante enviado automáticamente a: <strong class="underline font-mono">{{.Email}}</strong>
+            </p>
+        </div>
+    {{else if .TelefonoFormateado}}
+        <!-- CASE C: Has Phone, No Email -->
+        <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-amber-50 text-amber-600">
+            <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+
+        <div class="space-y-2">
+            <h3 class="text-2xl font-bold text-slate-800 tracking-tight">Persona sin Correo Electrónico</h3>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900 text-left space-y-1.5">
+                <p class="font-bold text-center text-sm mb-1">¿Desea enviar comprobante por WhatsApp?</p>
+                <p class="text-center text-slate-600">
+                    El beneficiario cuenta con número de teléfono registrado. Puede despachar el mensaje preestablecido.
+                </p>
+            </div>
+        </div>
+    {{else}}
+        <!-- CASE A: No Email, No Phone -->
+        <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-rose-50 text-rose-600">
+            <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+        </div>
+
+        <div class="space-y-2">
+            <h3 class="text-2xl font-bold text-slate-800 tracking-tight">Sin Datos de Contacto</h3>
+            <div class="bg-rose-50 border border-rose-100 rounded-xl p-4 text-xs text-rose-900 text-left space-y-2">
+                <p class="font-bold text-center text-sm">La persona no tiene asociado número de teléfono o mail.</p>
+                <p class="text-center text-slate-600 font-medium">
+                    ¿Desea imprimir la constatación de entrega física para la firma de conformidad?
+                </p>
+                
+                <!-- Signature Area for physical print context representation -->
+                <div class="border border-dashed border-rose-200 bg-white rounded-xl p-4 mt-3 space-y-3 shadow-inner">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">Constatación de Conformidad física</div>
+                    <div class="grid grid-cols-2 gap-6 pt-6 pb-1">
+                        <div class="text-center border-t border-slate-200 pt-1.5 text-[9px] font-bold text-slate-500">
+                            Firma del Beneficiario
+                        </div>
+                        <div class="text-center border-t border-slate-200 pt-1.5 text-[9px] font-bold text-slate-500">
+                            Firma del Operador
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {{end}}
+
+    <!-- Informative Summary Panel -->
+    <div class="bg-slate-50 border border-slate-100 rounded-xl p-4 text-xs text-slate-600 text-left space-y-1">
+        <div class="flex justify-between">
+            <span class="font-semibold text-slate-500">Beneficiario:</span>
+            <span class="font-bold text-slate-800">{{.Persona.Apellido}}, {{.Persona.Nombre}}</span>
+        </div>
+        <div class="flex justify-between">
+            <span class="font-semibold text-slate-500">Documento:</span>
+            <span class="font-mono font-bold text-slate-800">DNI {{.Persona.DNI}}</span>
+        </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="flex flex-col gap-3 pt-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {{if .TelefonoFormateado}}
+                <!-- WhatsApp sharing button -->
+                <a href="https://wa.me/{{.TelefonoFormateado}}?text={{.WhatsappText}}" 
+                   target="_blank"
+                   class="inline-flex justify-center items-center px-4 py-2.5 border border-emerald-300 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 shadow-sm transition-all duration-150">
+                    <svg class="mr-2 h-4 w-4 text-emerald-600" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.035-3.302c1.7.101 3.29.569 4.7.572 5.405 0 9.803-4.381 9.806-9.761.002-2.605-1.002-5.054-2.829-6.884C15.94 2.793 13.493 1.79 10.895 1.79 5.486 1.79 1.09 6.171 1.086 11.55c-.001 2.03.529 4.01 1.536 5.75L1.584 21l3.907-1.025c1.617.879 3.42 1.346 5.343 1.346l-.742-.023zM18.02 14.83c-.33-.165-1.952-.963-2.251-1.072-.3-.11-.518-.165-.736.165-.219.33-.847 1.072-1.037 1.292-.19.22-.382.248-.711.083-.33-.165-1.393-.513-2.653-1.637-1.007-.899-1.687-2.009-1.885-2.339-.197-.33-.021-.508.144-.672.148-.148.33-.385.496-.578.165-.193.22-.33.33-.55.11-.22.055-.413-.028-.578-.083-.165-.736-1.773-1.009-2.433-.266-.64-.537-.552-.736-.562-.19-.01-.408-.012-.626-.012-.218 0-.573.082-.873.413-.3.33-1.145 1.117-1.145 2.724 0 1.607 1.172 3.161 1.336 3.38.165.22 2.307 3.523 5.589 4.943.78.337 1.389.539 1.864.69.784.249 1.497.214 2.061.129.629-.094 1.952-.797 2.225-1.527.273-.73.273-1.35.191-1.487-.082-.137-.3-.22-.63-.385z"/>
+                    </svg>
+                    Enviar WhatsApp
+                </a>
+            {{end}}
+            
+            <a href="{{.ComprobanteUrl}}" target="_blank"
+               class="inline-flex justify-center items-center px-4 py-2.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 shadow-sm transition-all duration-150 {{if not .TelefonoFormateado}}col-span-2{{if not .EmailSent}} bg-rose-600 text-white hover:bg-rose-700 hover:text-white border-transparent{{end}}{{end}}">
+                <svg class="mr-2 h-4 w-4 {{if and (not .TelefonoFormateado) (not .EmailSent)}}text-white{{else}}text-slate-500{{end}}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                Imprimir Comprobante
+            </a>
+        </div>
+
+        <button type="button"
+                hx-post="/api/socios/buscar"
+                hx-vals='{"dni": "{{.Persona.DNI}}"}'
+                hx-target="#panel-resultado"
+                class="w-full inline-flex justify-center items-center px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-md transition-all duration-150 {{if .EmailSent}}bg-emerald-600 hover:bg-emerald-700{{end}}">
+            Volver a la Ficha
+        </button>
+    </div>
+</div>

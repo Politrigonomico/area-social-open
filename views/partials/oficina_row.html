@@ -1,0 +1,46 @@
+<tr id="oficina-row-{{.ID}}" class="hover:bg-slate-50 transition-colors duration-150 border-b border-slate-100">
+    <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">
+        {{.Numero}}
+    </td>
+    <td class="px-6 py-4 whitespace-nowrap text-sm">
+        {{ if eq .Estado "LIBRE" }}
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+            ● Disponible
+        </span>
+        {{ else }}
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold border border-rose-200">
+            ● Ocupada
+        </span>
+        {{ end }}
+    </td>
+    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">
+        {{ if .AreaResponsable }}
+            {{ if eq .AreaResponsable "GENERO" }}Área Género
+            {{ else if eq .AreaResponsable "NINEZ" }}Área Niñez
+            {{ else if eq .AreaResponsable "DISCAPACIDAD" }}Área Discapacidad
+            {{ else if eq .AreaResponsable "ESPECIAL" }}Casos Especiales
+            {{ else if eq .AreaResponsable "ASISTENCIA" }}Asistencia Directa
+            {{ else }}{{.AreaResponsable}}
+            {{ end }}
+        {{ else }}
+            —
+        {{ end }}
+    </td>
+    <td class="px-6 py-4 whitespace-nowrap text-right text-xs font-bold space-x-2">
+        <button type="button" 
+                hx-get="/admin/oficinas/{{.ID}}/edit-row" 
+                hx-target="#oficina-row-{{.ID}}" 
+                hx-swap="outerHTML"
+                class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 hover:text-blue-800 transition-colors">
+            Editar Nombre
+        </button>
+        <button type="button" 
+                hx-post="/admin/oficinas/{{.ID}}/delete" 
+                hx-target="#oficina-row-{{.ID}}" 
+                hx-swap="outerHTML" 
+                hx-confirm="¿Está seguro de que desea eliminar la {{.Numero}}? Se perderá el monitoreo activo de esta oficina."
+                class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 hover:text-red-800 transition-colors">
+            Eliminar
+        </button>
+    </td>
+</tr>

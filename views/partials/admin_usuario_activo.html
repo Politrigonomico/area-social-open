@@ -1,0 +1,48 @@
+<tr id="user-row-{{.U.ID}}"{{if .OOB}} hx-swap-oob="beforeend:#tabla-activos"{{end}} class="hover:bg-slate-50/50 transition-colors">
+    <td class="px-6 py-4">
+        <div class="font-bold text-slate-900">{{.U.Nombre}} {{.U.Apellido}}</div>
+        <div class="text-[11px] text-slate-400 font-mono">@{{.U.Username}} · DNI {{.U.DNI}}</div>
+
+    </td>
+    <td class="px-6 py-4 whitespace-nowrap">
+        {{if eq .U.Rol "ADMIN"}}
+        <span class="px-2 py-1 text-[10px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200 uppercase">Dirección</span>
+        {{else}}
+        <span class="px-2 py-1 text-[10px] font-bold rounded-full bg-sky-50 text-sky-700 border border-sky-200 uppercase">Operador</span>
+        {{end}}
+    </td>
+    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-semibold">{{.U.AreaAsignada}}</td>
+    <td class="px-6 py-4 text-right whitespace-nowrap">
+        <div class="flex items-center justify-end gap-2">
+            <button hx-get="/admin/usuarios/editar/{{.U.ID}}" hx-target="#modal-editar-usuario-container"
+                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer">
+                Editar
+            </button>
+            {{if ne .U.Rol "ADMIN"}}
+            <form hx-post="/admin/usuarios/baja/{{.U.ID}}" hx-target="closest tr" hx-swap="delete"
+                  hx-confirm="¿Desactivar la cuenta de {{.U.Nombre}} {{.U.Apellido}}? No podrá volver a ingresar.">
+                <button type="submit"
+                        class="inline-flex items-center px-3 py-1.5 rounded-lg text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors cursor-pointer">
+                    Desactivar
+                </button>
+            </form>
+            <form hx-post="/admin/usuarios/eliminar/{{.U.ID}}" hx-target="closest tr" hx-swap="delete"
+                  hx-confirm="¿ELIMINAR PERMANENTEMENTE la cuenta de {{.U.Nombre}} {{.U.Apellido}}? Esta acción es irreversible y borrará el registro completo.">
+                <button type="submit"
+                        class="inline-flex items-center px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-red-600 hover:bg-red-700 border border-red-700 transition-colors shadow-sm cursor-pointer">
+                    Eliminar
+                </button>
+            </form>
+            {{else}}
+            <span class="text-[11px] text-slate-400 italic px-2">Protegido</span>
+            {{end}}
+        </div>
+    </td>
+</tr>
+{{if .SinPendientes}}
+<tr id="sin-pendientes" hx-swap-oob="beforeend:#tabla-pendientes">
+    <td colspan="4" class="text-center py-8 text-slate-400 italic bg-slate-50/50">
+        No hay solicitudes pendientes de aprobación.
+    </td>
+</tr>
+{{end}}

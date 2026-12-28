@@ -1,0 +1,209 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+
+    <!-- Tarjeta Principal de Explicación -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex items-center space-x-3 mb-3">
+            <div class="p-2 bg-primary-50 rounded-lg text-primary-600">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </div>
+            <h3 class="text-lg font-medium text-slate-900">Carga Digitalizada con IA (Fotos de Planillas)</h3>
+        </div>
+        <p class="text-sm text-slate-500">
+            Digitaliza planillas de firmas históricas tomándoles una foto. La inteligencia artificial de Gemini extraerá de forma automática los números de DNI, cantidades, insumos y nombres, permitiéndote revisarlos y confirmarlos antes de impactar el stock y registrar la entrega.
+        </p>
+    </div>
+
+    <!-- Formulario de Carga y Captura -->
+    <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-200 text-center">
+        <form id="ocr-form" 
+              hx-post="/api/v1/mercaderia/entregas/ocr" 
+              hx-encoding="multipart/form-data"
+              hx-target="#ocr-preview-container" 
+              hx-indicator="#ocr-spinner"
+              class="space-y-4">
+            
+            {{ if .IsGeminiBlocked }}
+            <!-- Cartelito de deshabilitado -->
+            <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl text-sm flex items-center justify-center gap-2 max-w-xl mx-auto animate-pulse">
+                <svg class="h-5 w-5 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span class="font-semibold text-center">Procesamiento por IA deshabilitado temporalmente. Pruebe en unas horas.</span>
+            </div>
+            
+            <div class="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-xl p-8 bg-slate-100 text-slate-400 cursor-not-allowed relative">
+                <svg class="h-16 w-16 text-slate-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                </svg>
+                <span class="text-sm font-medium">Servicio de IA Inactivo</span>
+                <span class="text-xs text-slate-400 mt-1">Límite de créditos excedido temporalmente</span>
+            </div>
+            <!-- Inputs para cámara y galería deshabilitado -->
+            <input type="file" name="foto" id="foto-input" accept="image/*" capture="environment" class="hidden" disabled>
+            {{ else }}
+            <div class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-8 bg-slate-50 hover:bg-slate-100/70 transition-colors cursor-pointer relative"
+                 onclick="document.getElementById('foto-input').click()">
+                
+                <svg class="h-16 w-16 text-slate-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                
+                <span class="text-sm font-medium text-slate-700">Toma una foto de la planilla o selecciona un archivo</span>
+                <span class="text-xs text-slate-400 mt-1">Soporta PNG, JPEG, WEBP</span>
+                
+                <!-- Inputs para cámara y galería -->
+                <input type="file" name="foto" id="foto-input" accept="image/*" capture="environment" class="hidden" onchange="handleFileSelected(this)">
+            </div>
+            {{ end }}
+
+            <!-- Preview miniatura de la imagen cargada -->
+            <div id="image-preview-thumbnail" class="hidden flex items-center justify-center p-2 border border-slate-200 rounded-lg max-w-xs mx-auto space-x-2 bg-slate-50">
+                <span class="text-xs text-slate-500 font-medium truncate" id="filename-label">imagen.jpg</span>
+                <button type="button" class="text-slate-400 hover:text-red-500" onclick="clearSelectedImage(event)">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex justify-center space-x-4">
+                <button type="submit" id="submit-ocr-btn" disabled
+                        class="px-6 py-3 border border-transparent rounded-lg text-sm font-medium text-white bg-primary-300 cursor-not-allowed shadow-sm focus:outline-none transition-all duration-150">
+                    Procesar Planilla con Gemini
+                </button>
+                <button type="button"
+                        hx-get="/api/v1/mercaderia/entregas/manual-lote"
+                        hx-target="#ocr-preview-container"
+                        hx-indicator="#ocr-spinner"
+                        class="px-6 py-3 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 shadow-sm focus:outline-none transition-all duration-150">
+                    Crear Lote Manual (Sin Foto)
+                </button>
+            </div>
+        </form>
+
+        <!-- Spinner indicador de procesamiento IA de HTMX -->
+        <div id="ocr-spinner" class="htmx-indicator flex flex-col items-center justify-center mt-6 space-y-3">
+            <div class="flex items-center space-x-2 text-primary-600">
+                <svg class="animate-spin h-6 w-6" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span class="font-semibold text-sm">Gemini está analizando la planilla de papel...</span>
+            </div>
+            <p class="text-xs text-slate-400 max-w-md">Esto puede tomar entre 5 y 10 segundos mientras la red procesa los caracteres manuscritos de la imagen.</p>
+        </div>
+    </div>
+
+    <!-- Resultados del Escaneo (Contenedor Dinámico) -->
+    <div id="ocr-preview-container" class="transition-all duration-300">
+        <!-- Se rellenará dinámicamente con components/lote_ocr_preview.html -->
+    </div>
+</div>
+
+<script>
+    function compressImage(file, maxWidth, maxHeight, quality, callback) {
+        if (!file.type.startsWith('image/')) {
+            callback(file);
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onerror = function() {
+            callback(file);
+        };
+        reader.onload = function (event) {
+            const img = new Image();
+            img.onerror = function() {
+                callback(file);
+            };
+            img.src = event.target.result;
+            img.onload = function () {
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > maxWidth) {
+                        height = Math.round((height * maxWidth) / width);
+                        width = maxWidth;
+                    }
+                } else {
+                    if (height > maxHeight) {
+                        width = Math.round((width * maxHeight) / height);
+                        height = maxHeight;
+                    }
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+
+                canvas.toBlob(function (blob) {
+                    if (blob) {
+                        callback(blob);
+                    } else {
+                        callback(file);
+                    }
+                }, 'image/jpeg', quality);
+            };
+        };
+    }
+
+    function handleFileSelected(input) {
+        const file = input.files[0];
+        const submitBtn = document.getElementById('submit-ocr-btn');
+        const thumbDiv = document.getElementById('image-preview-thumbnail');
+        const filenameLabel = document.getElementById('filename-label');
+        
+        if (file) {
+            filenameLabel.textContent = "Comprimiendo imagen...";
+            thumbDiv.classList.remove('hidden');
+            submitBtn.disabled = true;
+            submitBtn.classList.remove('bg-primary-600', 'hover:bg-primary-700');
+            submitBtn.classList.add('bg-primary-300', 'cursor-not-allowed');
+
+            compressImage(file, 1280, 1280, 0.75, function(compressedBlob) {
+                // Update the file input list with the compressed File object
+                const compressedFile = new File([compressedBlob], file.name.replace(/\.[^/.]+$/, "") + "_compressed.jpg", {
+                    type: 'image/jpeg',
+                    lastModified: new Date().getTime()
+                });
+                
+                try {
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(compressedFile);
+                    input.files = dataTransfer.files;
+                } catch (e) {
+                    console.error("DataTransfer not supported, using original file", e);
+                }
+
+                const sizeInKb = (compressedBlob.size / 1024).toFixed(1);
+                filenameLabel.textContent = `${compressedFile.name} (${sizeInKb} KB)`;
+                
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('bg-primary-300', 'cursor-not-allowed');
+                submitBtn.classList.add('bg-primary-600', 'hover:bg-primary-700');
+            });
+        } else {
+            clearSelectedImage();
+        }
+    }
+
+    function clearSelectedImage(e) {
+        if (e) e.stopPropagation();
+        const input = document.getElementById('foto-input');
+        const submitBtn = document.getElementById('submit-ocr-btn');
+        const thumbDiv = document.getElementById('image-preview-thumbnail');
+        
+        input.value = '';
+        thumbDiv.classList.add('hidden');
+        submitBtn.disabled = true;
+        submitBtn.classList.remove('bg-primary-600', 'hover:bg-primary-700');
+        submitBtn.classList.add('bg-primary-300', 'cursor-not-allowed');
+    }
+</script>

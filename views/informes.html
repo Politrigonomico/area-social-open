@@ -1,0 +1,299 @@
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Header con botón de exportación PDF parametrizado -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h3 class="text-xl font-bold text-slate-900">Tablero de Informes y Métricas</h3>
+            <p class="text-sm text-slate-500">Monitoree la actividad de entregas y el nivel de vulnerabilidad comunal.</p>
+        </div>
+        
+        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Mes</label>
+                <select id="select-mes-pdf" onchange="actualizarEnlacePDF()"
+                        class="border border-slate-300 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary-500 focus:outline-none bg-white">
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Año</label>
+                <select id="select-anio-pdf" onchange="actualizarEnlacePDF()"
+                        class="border border-slate-300 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-primary-500 focus:outline-none bg-white">
+                </select>
+            </div>
+
+            <a id="btn-descarga-pdf" href="/api/informes/mensual/pdf?mes=5&anio=2026" target="_blank"
+               class="mt-4 md:mt-0 inline-flex items-center px-4 py-2.5 border border-transparent rounded-md text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 shadow-sm transition-all duration-150">
+                <svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Mensual PDF
+            </a>
+
+            <a id="btn-descarga-barrio-pdf" href="/api/informes/barrio/pdf?mes=5&anio=2026" target="_blank"
+               class="mt-4 md:mt-0 inline-flex items-center px-4 py-2.5 border border-transparent rounded-md text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-all duration-150">
+                <svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                Reporte Barrio PDF
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Nombres de los meses en español
+        const nombresMeses = [
+            "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+            "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+        ];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const selectMes = document.getElementById('select-mes-pdf');
+            const selectAnio = document.getElementById('select-anio-pdf');
+
+            const fechaActual = new Date();
+            const mesActual = fechaActual.getMonth() + 1; // 1-12
+            const anioActual = fechaActual.getFullYear();
+
+            // Usar valores del servidor (inyectados por Go)
+            const mesSeleccionado = {{.Mes}};
+            const anioSeleccionado = {{.Anio}};
+
+            // Rellenar Años (desde 2025 hasta el año actual)
+            selectAnio.innerHTML = "";
+            for (let a = 2025; a <= anioActual; a++) {
+                const opt = document.createElement("option");
+                opt.value = a;
+                opt.textContent = a;
+                if (a === anioSeleccionado) opt.selected = true;
+                selectAnio.appendChild(opt);
+            }
+
+            // Rellenar Meses para el año seleccionado inicialmente
+            poblarMeses(selectMes, selectAnio, mesSeleccionado, anioSeleccionado, mesActual, anioActual);
+
+            // Escuchar cambios de año para reajustar los meses permitidos y recargar
+            selectAnio.addEventListener("change", () => {
+                poblarMeses(selectMes, selectAnio, parseInt(selectMes.value, 10), parseInt(selectAnio.value, 10), mesActual, anioActual);
+                redirigirConFiltro();
+            });
+
+            selectMes.addEventListener("change", () => {
+                redirigirConFiltro();
+            });
+
+            // Establecer enlace inicial
+            actualizarEnlacePDF();
+        });
+
+        function poblarMeses(selectMes, selectAnio, mesSeleccionado, anioSeleccionado, mesActual, anioActual) {
+            selectMes.innerHTML = "";
+            
+            // Si es el año actual, el límite es el mes actual. Si es un año anterior, se muestran los 12 meses.
+            const limiteMes = (anioSeleccionado === anioActual) ? mesActual : 12;
+
+            for (let m = 1; m <= limiteMes; m++) {
+                const opt = document.createElement("option");
+                opt.value = m;
+                opt.textContent = nombresMeses[m - 1];
+                if (m === mesSeleccionado) {
+                    opt.selected = true;
+                }
+                selectMes.appendChild(opt);
+            }
+            actualizarEnlacePDF();
+        }
+
+        function actualizarEnlacePDF() {
+            const selectMes = document.getElementById('select-mes-pdf');
+            const selectAnio = document.getElementById('select-anio-pdf');
+            const btnDescarga = document.getElementById('btn-descarga-pdf');
+            const btnDescargaBarrio = document.getElementById('btn-descarga-barrio-pdf');
+
+            if (selectMes && selectAnio) {
+                const mes = selectMes.value;
+                const anio = selectAnio.value;
+                if (btnDescarga) btnDescarga.href = `/api/informes/mensual/pdf?mes=${mes}&anio=${anio}`;
+                if (btnDescargaBarrio) btnDescargaBarrio.href = `/api/informes/barrio/pdf?mes=${mes}&anio=${anio}`;
+            }
+        }
+
+        function redirigirConFiltro() {
+            const selectMes = document.getElementById('select-mes-pdf');
+            const selectAnio = document.getElementById('select-anio-pdf');
+            if (selectMes && selectAnio) {
+                window.location.href = `/asistencia/informes?mes=${selectMes.value}&anio=${selectAnio.value}`;
+            }
+        }
+    </script>
+
+    <!-- Tarjetas de Resumen Rápido -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+            <div>
+                <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Entregas del Mes</h4>
+                <div class="text-3xl font-extrabold text-slate-800 mt-2">{{.TotalEntregas}}</div>
+            </div>
+            <div class="p-3 bg-sky-100 text-sky-800 rounded-lg">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5a2 2 0 10-2 2h2zm0 0h4" />
+                </svg>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+            <div>
+                <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Insumos Entregados</h4>
+                <div class="text-3xl font-extrabold text-slate-800 mt-2">{{.TotalUnidades}}</div>
+            </div>
+            <div class="p-3 bg-primary-100 text-primary-800 rounded-lg">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                </svg>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+            <div>
+                <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Beneficiarios Únicos</h4>
+                <div class="text-3xl font-extrabold text-slate-800 mt-2">{{.TotalPersonas}}</div>
+            </div>
+            <div class="p-3 bg-green-100 text-green-800 rounded-lg">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfico / Proporción de Insumos por Nivel de Vulnerabilidad -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-md font-bold text-slate-900 mb-4 flex items-center">
+            <svg class="mr-2 h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+            </svg>
+            Proporción de Insumos según la Vulnerabilidad del Beneficiario
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            <!-- Tabla / Barras de Progreso -->
+            <div class="space-y-4">
+                {{range .PorCalidad}}
+                <div>
+                    <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                        <span>{{.CalidadLabel}}</span>
+                        <span>{{.TotalEntregas}} entregas ({{.TotalUnidades}} unid.)</span>
+                    </div>
+                    <!-- Barra de progreso simple -->
+                    <div class="w-full bg-slate-100 rounded-full h-2">
+                        <div class="bg-primary-600 h-2 rounded-full" style="width: {{.Porcentaje}}%"></div>
+                    </div>
+                </div>
+                {{else}}
+                <p class="text-xs italic text-slate-400">Sin estadísticas de vulnerabilidad registradas este mes.</p>
+                {{end}}
+            </div>
+            
+            <!-- Bloque de Texto Explicativo -->
+            <div class="bg-slate-50 rounded-xl p-6 border border-slate-100">
+                <h4 class="text-sm font-bold text-slate-800 mb-2">Auditoría Social de Asistencia</h4>
+                <p class="text-xs text-slate-500 leading-relaxed mb-3">
+                    Este tablero analiza las entregas inmutables del mes actual. La comuna prioriza el stock en base a la vulnerabilidad calificada por las trabajadoras sociales.
+                </p>
+                <div class="text-xs text-primary-700 font-bold flex items-center space-x-1.5">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Filtro de visualización: {{.Mes}}/{{.Anio}}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Distribución de Asistencia por Barrio -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-md font-bold text-slate-900 mb-4 flex items-center">
+            <svg class="mr-2 h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Distribución de Asistencia y Subsidios por Barrio
+        </h3>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+            {{range .PorBarrio}}
+            <div class="bg-slate-50 border border-slate-200/60 rounded-xl p-5 space-y-3">
+                <div class="border-b border-slate-200/80 pb-2">
+                    <h4 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        {{.Nombre}}
+                    </h4>
+                </div>
+                
+                <div class="space-y-2 text-xs text-slate-600 font-medium">
+                    <div class="flex justify-between">
+                        <span>Donaciones del mes:</span>
+                        <strong class="text-slate-800">{{.Entregas}} entregas</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Unidades entregadas:</span>
+                        <strong class="text-slate-800">{{.Unidades}} unid.</strong>
+                    </div>
+                    <div class="flex justify-between border-t border-slate-100 pt-2">
+                        <span>Subsidios / Vales:</span>
+                        <strong class="text-slate-800">{{.Vales}} vales</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Monto total asignado:</span>
+                        <strong class="text-emerald-700 font-extrabold">${{printf "%.2f" .Monto}}</strong>
+                    </div>
+                </div>
+            </div>
+            {{else}}
+            <div class="col-span-4 text-center py-6 text-slate-400 italic text-sm">
+                No hay datos de distribución por barrio registrados este mes.
+            </div>
+            {{end}}
+        </div>
+    </div>
+
+    <!-- Lista de Personas que Aún No Retiraron (Falta de Asistencia) -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-md font-bold text-slate-900 mb-4 flex items-center">
+            <svg class="mr-2 h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            Beneficiarios Activos Sin Entregas en el Mes en Curso
+        </h3>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider font-mono">
+                    <tr>
+                        <th class="px-4 py-3 text-left">DNI</th>
+                        <th class="px-4 py-3 text-left">Apellido y Nombre</th>
+                        <th class="px-4 py-3 text-left hidden sm:table-cell">Vulnerabilidad</th>
+                        <th class="px-4 py-3 text-left hidden md:table-cell">Dirección / Contacto</th>
+                        <th class="px-4 py-3 text-right">Ficha</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-sin-retiro" class="divide-y divide-slate-100 bg-white text-slate-700 font-medium">
+                    {{template "partials/sin_retiro_rows" .}}
+                </tbody>
+            </table>
+        </div>
+
+        {{if .HasMore}}
+        <div id="div-mostrar-todos" class="mt-4 flex justify-center">
+            <button hx-get="/asistencia/informes/sin-retiro/completo?mes={{.Mes}}&anio={{.Anio}}"
+                    hx-target="#tbody-sin-retiro"
+                    hx-swap="innerHTML"
+                    class="inline-flex items-center px-4 py-3 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                <span>Mostrar todos</span>
+            </button>
+        </div>
+        {{end}}
+    </div>
+
+</div>

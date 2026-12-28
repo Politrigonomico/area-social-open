@@ -1,0 +1,59 @@
+<tr id="turno-row-{{.Turno.ID}}" class="bg-sky-50/40 border-y border-sky-200">
+    <form hx-post="/api/turnos/{{.Turno.ID}}/update"
+          hx-target="#historial-turnos-container"
+          hx-swap="innerHTML"
+          class="contents">
+        
+        <!-- Fecha y Hora -->
+        <td class="px-5 py-3 align-middle">
+            <input type="text" name="fecha_hora" value="{{.Turno.FechaHora}}" required
+                   class="block w-full border border-sky-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-sky-500 bg-white font-mono text-slate-700">
+        </td>
+
+        <!-- Beneficiario -->
+        <td class="px-5 py-3 align-middle space-y-1">
+            <input type="text" name="nombre_beneficiario" value="{{.Turno.NombreBeneficiario}}" required placeholder="Nombre completo"
+                   class="block w-full border border-sky-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-sky-500 bg-white font-bold text-slate-900">
+            <input type="text" name="dni_beneficiario" value="{{.Turno.DniBeneficiario}}" required placeholder="DNI"
+                   class="block w-full border border-sky-300 rounded-lg px-2.5 py-1.5 text-[10px] focus:outline-none focus:ring-1 focus:ring-sky-500 bg-white font-mono text-slate-500">
+        </td>
+
+        <!-- Área Destino -->
+        <td class="px-5 py-3 align-middle">
+            <select name="area_destino" required
+                    class="block w-full border border-sky-300 rounded-lg py-1.5 px-2 focus:outline-none focus:ring-1 focus:ring-sky-500 text-xs bg-white text-slate-800 font-bold">
+                <option value="GENERO" {{if eq .Turno.AreaDestino "GENERO"}}selected{{end}}>GÉNERO</option>
+                <option value="NINEZ" {{if eq .Turno.AreaDestino "NINEZ"}}selected{{end}}>NIÑEZ</option>
+                <option value="DISCAPACIDAD" {{if eq .Turno.AreaDestino "DISCAPACIDAD"}}selected{{end}}>DISCAPACIDAD</option>
+                <option value="ESPECIAL" {{if eq .Turno.AreaDestino "ESPECIAL"}}selected{{end}}>CASOS ESPECIALES</option>
+            </select>
+        </td>
+
+        <!-- Motivo / Situación -->
+        <td class="px-5 py-3 align-middle">
+            <textarea name="motivo" required rows="2"
+                      class="block w-full border border-sky-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-sky-500 bg-white font-medium text-slate-600">{{.Turno.Motivo}}</textarea>
+        </td>
+
+        <!-- Emisor (Solo lectura) -->
+        <td class="px-5 py-3 align-middle text-slate-500 font-medium">
+            {{.Turno.CreadoPor}}
+        </td>
+
+        <!-- Acciones -->
+        <td class="px-5 py-3 align-middle text-center whitespace-nowrap space-x-2">
+            <button type="submit"
+                    class="inline-flex justify-center items-center px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-sm transition-colors">
+                Guardar
+            </button>
+            <button type="button"
+                    hx-get="/api/turnos/emitidos"
+                    hx-target="#historial-turnos-container"
+                    hx-swap="innerHTML"
+                    class="inline-flex justify-center items-center px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 bg-slate-200 hover:bg-slate-350 transition-colors">
+                Cancelar
+            </button>
+        </td>
+
+    </form>
+</tr>

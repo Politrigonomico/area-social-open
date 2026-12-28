@@ -1,0 +1,29 @@
+<div class="p-3 space-y-2.5" id="chat-privado-scroller">
+    {{range .Mensajes}}
+    <div class="flex {{if .IsMe}}justify-end{{else}}justify-start{{end}}">
+        <div class="max-w-[85%] flex flex-col space-y-0.5 p-2 rounded-lg {{if .IsMe}}bg-sky-500 text-white rounded-tr-none border border-sky-600 shadow-sm{{else}}bg-slate-100 text-slate-800 rounded-tl-none border border-slate-200 shadow-sm{{end}}">
+            {{if not .IsMe}}
+            <span class="text-[8px] font-bold text-slate-500 uppercase block mb-0.5 leading-none">{{.RemitenteNombre}} ({{.RemitenteArea}})</span>
+            {{end}}
+            <div class="text-[11px] leading-snug break-words">
+                {{.Mensaje}}
+            </div>
+            <div class="text-[8px] font-mono self-end flex items-center gap-0.5 mt-0.5 {{if .IsMe}}text-sky-200{{else}}text-slate-400{{end}}">
+                <span>{{.Fecha}}</span>
+                {{if .IsMe}}
+                    {{if .Leido}}
+                        <span class="font-sans text-[9px] font-bold leading-none select-none text-sky-100">✓✓</span>
+                    {{else}}
+                        <span class="font-sans text-[9px] font-bold leading-none select-none text-sky-200/70">✓</span>
+                    {{end}}
+                {{end}}
+            </div>
+        </div>
+    </div>
+    {{else}}
+    <div class="text-center py-8 text-slate-400 italic text-xs">
+        Sin mensajes privados aún. ¡Inicie la conversación!
+    </div>
+    {{end}}
+    <div id="chat-privado-bottom-anchor"></div>
+</div>

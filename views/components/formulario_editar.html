@@ -1,0 +1,346 @@
+<div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden divide-y divide-slate-100">
+    <!-- Header -->
+    <div class="p-6 bg-slate-50 flex items-center justify-between">
+        <div>
+            <h3 class="text-xl font-bold text-slate-800">Editar Beneficiario</h3>
+            <p class="text-xs text-slate-500 font-mono mt-0.5">DNI: {{.Persona.DNI}}</p>
+        </div>
+        <button type="button"
+                hx-post="/api/socios/buscar"
+                hx-vals='{"dni": "{{.Persona.DNI}}"}'
+                hx-target="#panel-resultado"
+                class="inline-flex items-center px-3 py-1.5 border border-slate-300 rounded-md text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 shadow-sm">
+            Volver a la Ficha
+        </button>
+    </div>
+
+    <!-- Formulario de Edición -->
+    <form hx-put="/api/v1/personas/{{.Persona.DNI}}"
+          hx-target="#panel-resultado"
+          class="p-6 space-y-6">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="relative">
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">DNI <span class="text-slate-400 font-normal italic">(Edición/Corrección)</span></label>
+                <input type="text" name="dni" value="{{.Persona.DNI}}" required oninput="buscarCoincidenciasEdicion(this)"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm font-mono">
+            </div>
+
+            <div class="relative">
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Nombre</label>
+                <input type="text" name="nombre" value="{{.Persona.Nombre}}" required oninput="buscarCoincidenciasEdicion(this)"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">
+            </div>
+
+            <div class="relative">
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Apellido</label>
+                <input type="text" name="apellido" value="{{.Persona.Apellido}}" required oninput="buscarCoincidenciasEdicion(this)"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Teléfono</label>
+                <input type="text" name="telefono" value="{{.Persona.Telefono}}"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Dirección</label>
+                <input type="text" name="direccion" value="{{.Persona.Direccion}}"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Barrio</label>
+                <select name="barrio"
+                        class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm bg-white font-bold text-slate-700">
+                    <option value="" {{if eq .Persona.Barrio ""}}selected{{end}}>No especificado / Otro</option>
+                    <option value="Barrio Nista" {{if eq .Persona.Barrio "Barrio Nista"}}selected{{end}}>Barrio Nista</option>
+                    <option value="Barrio Costa" {{if eq .Persona.Barrio "Barrio Costa"}}selected{{end}}>Barrio Costa</option>
+                    <option value="Fighiera" {{if eq .Persona.Barrio "Fighiera"}}selected{{end}}>Fighiera (Pueblo)</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Email</label>
+                <input type="email" name="email" value="{{if .Persona.Email}}{{.Persona.Email}}{{end}}"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Estado de Ficha</label>
+                <select name="estado" required
+                        class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm bg-white">
+                    <option value="Completo" {{if eq .Persona.Estado "Completo"}}selected{{end}}>Completo</option>
+                    <option value="Incompleto" {{if eq .Persona.Estado "Incompleto"}}selected{{end}}>Incompleto</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Vulnerabilidad / Calidad</label>
+                <select name="calidad_persona" required
+                        class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm bg-white">
+                    <option value="NO_REQUIERE_ASISTENCIA" {{if eq .Persona.CalidadPersona "NO_REQUIERE_ASISTENCIA"}}selected{{end}}>No requiere asistencia</option>
+                    <option value="SITUACION_MEDIA" {{if eq .Persona.CalidadPersona "SITUACION_MEDIA"}}selected{{end}}>Situación Media</option>
+                    <option value="CRITICA_POBREZA" {{if eq .Persona.CalidadPersona "CRITICA_POBREZA"}}selected{{end}}>Crítica - Pobreza</option>
+                    <option value="CRITICA_LABORAL" {{if eq .Persona.CalidadPersona "CRITICA_LABORAL"}}selected{{end}}>Crítica - Laboral</option>
+                    <option value="CRITICA_CATASTROFE" {{if eq .Persona.CalidadPersona "CRITICA_CATASTROFE"}}selected{{end}}>Crítica - Catástrofe</option>
+                    <option value="CRITICA_VIOLENCIA" {{if eq .Persona.CalidadPersona "CRITICA_VIOLENCIA"}}selected{{end}}>Crítica - Violencia</option>
+                    <option value="CRITICA_NINEZ" {{if eq .Persona.CalidadPersona "CRITICA_NINEZ"}}selected{{end}}>Crítica - Niñez</option>
+                </select>
+            </div>
+             <!-- Foto DNI (Edición) -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Fotos DNI <span class="text-slate-400 font-normal italic">(Opcional)</span></label>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Frente -->
+                <div class="bg-white p-3 rounded-lg border border-slate-200 flex flex-col items-center">
+                    <span class="text-[11px] font-bold text-slate-500 mb-2">Frente del DNI</span>
+                    <button type="button" onclick="document.getElementById('edit-dni-frente-file-input').click()"
+                            class="w-full inline-flex justify-center items-center py-2 px-3 border border-slate-300 rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 shadow-sm transition-all">
+                        <svg class="h-4 w-4 mr-1.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        </svg>
+                        Actualizar Frente
+                    </button>
+                    <input type="file" id="edit-dni-frente-file-input" accept="image/*" capture="environment" class="hidden" onchange="processEditDniSide(this, 'frente')">
+                    <input type="hidden" name="foto_dni" id="edit-foto-frente-base64" value="{{.Persona.FotoDNI}}">
+                    
+                    <div id="edit-frente-preview-container" class="{{if not .Persona.FotoDNI}}hidden {{end}}w-full flex flex-col items-center space-y-2 pt-2 border-t border-slate-100 mt-2">
+                        <img id="edit-frente-preview" class="max-h-24 rounded border border-slate-200 shadow-sm" src="{{.Persona.FotoDNI | safeURL}}" alt="Frente DNI">
+                        <button type="button" onclick="clearEditDniSide('frente')" class="text-[10px] font-bold text-red-600 hover:underline">Eliminar Frente</button>
+                    </div>
+                </div>
+
+                <!-- Dorso -->
+                <div class="bg-white p-3 rounded-lg border border-slate-200 flex flex-col items-center">
+                    <span class="text-[11px] font-bold text-slate-500 mb-2">Dorso del DNI</span>
+                    <button type="button" onclick="document.getElementById('edit-dni-dorso-file-input').click()"
+                            class="w-full inline-flex justify-center items-center py-2 px-3 border border-slate-300 rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 shadow-sm transition-all">
+                        <svg class="h-4 w-4 mr-1.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        </svg>
+                        Actualizar Dorso
+                    </button>
+                    <input type="file" id="edit-dni-dorso-file-input" accept="image/*" capture="environment" class="hidden" onchange="processEditDniSide(this, 'dorso')">
+                    <input type="hidden" name="foto_dni_dorso" id="edit-foto-dorso-base64" value="{{.Persona.FotoDNIDorso}}">
+                    
+                    <div id="edit-dorso-preview-container" class="{{if not .Persona.FotoDNIDorso}}hidden {{end}}w-full flex flex-col items-center space-y-2 pt-2 border-t border-slate-100 mt-2">
+                        <img id="edit-dorso-preview" class="max-h-24 rounded border border-slate-200 shadow-sm" src="{{.Persona.FotoDNIDorso | safeURL}}" alt="Dorso DNI">
+                        <button type="button" onclick="clearEditDniSide('dorso')" class="text-[10px] font-bold text-red-600 hover:underline">Eliminar Dorso</button>
+                    </div>
+                </div>
+            </div>
+            <span id="edit-ocr-status-message" class="block text-center text-xs font-medium text-slate-500"></span>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Observaciones Técnicas</label>
+            <textarea name="observaciones_tecnicas" rows="3"
+                      class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">{{.Persona.ObservacionesTecnicas}}</textarea>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Observaciones Generales</label>
+            <textarea name="observaciones" rows="2"
+                      class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">{{.Persona.Observaciones}}</textarea>
+        </div>
+
+        <div class="flex justify-end space-x-3">
+            <button type="button"
+                    hx-post="/api/socios/buscar"
+                    hx-vals='{"dni": "{{.Persona.DNI}}"}'
+                    hx-target="#panel-resultado"
+                    class="inline-flex justify-center py-2 px-4 border border-slate-300 rounded-md text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 shadow-sm">
+                Cancelar
+            </button>
+            <button type="submit"
+                    class="inline-flex justify-center py-2 px-4 border border-transparent rounded-md text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 shadow-md">
+                Guardar Cambios
+            </button>
+        </div>
+
+        <div id="dynamic-suggestions-container">
+            {{if .SugerenciasPadron}}
+            <div class="bg-orange-50 border border-orange-200 rounded-xl p-4 text-xs space-y-2 mt-4">
+                <div class="font-bold text-orange-900 flex items-center gap-1.5">
+                    <svg class="h-5 w-5 text-orange-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    Coincidencias sugeridas en el Padrón Electoral (DNI / Nombre Correcto):
+                </div>
+                <p class="text-[11px] text-orange-700">Haz click en cualquiera de las siguientes opciones para autocompletar la ficha:</p>
+                <div class="flex flex-wrap gap-2.5">
+                    {{range .SugerenciasPadron}}
+                    <button type="button"
+                            onclick="autofillBeneficiarioForm(this, '{{.DNI}}', '{{.Apellido}}', '{{.Nombre}}')"
+                            class="px-3 py-2 bg-white hover:bg-orange-100 text-slate-800 hover:text-orange-950 font-bold rounded-lg border border-orange-200 hover:border-orange-300 transition-all text-xs text-left flex flex-col shadow-sm cursor-pointer">
+                        <span class="text-orange-800 font-mono">DNI: {{.DNI}}</span>
+                        <span class="text-[11px] font-semibold mt-0.5">{{.Apellido}}, {{.Nombre}}</span>
+                    </button>
+                    {{end}}
+                </div>
+            </div>
+            {{end}}
+        </div>
+    </form>
+</div>
+
+<script>
+    function autofillBeneficiarioForm(btn, dni, apellido, nombre) {
+        const form = btn.closest('form');
+        if (!form) return;
+        
+        // Find inputs in form
+        const dniInput = form.querySelector('input[name="dni"]');
+        const nombreInput = form.querySelector('input[name="nombre"]');
+        const apellidoInput = form.querySelector('input[name="apellido"]');
+        
+        if (dniInput) dniInput.value = dni;
+        if (nombreInput) nombreInput.value = nombre;
+        if (apellidoInput) apellidoInput.value = apellido;
+        
+        // Highlight inputs temporarily
+        [dniInput, nombreInput, apellidoInput].forEach(el => {
+            if (el) {
+                el.classList.add('bg-orange-50', 'border-orange-400', 'ring-2', 'ring-orange-500/20');
+                setTimeout(() => {
+                    el.classList.remove('bg-orange-50', 'border-orange-400', 'ring-2', 'ring-orange-500/20');
+                }, 1000);
+            }
+        });
+    }
+
+    let debounceTimerEdicion;
+    function buscarCoincidenciasEdicion(inputEl) {
+        clearTimeout(debounceTimerEdicion);
+        const form = inputEl.closest('form');
+        if (!form) return;
+
+        const dniInput = form.querySelector('input[name="dni"]');
+        const nombreInput = form.querySelector('input[name="nombre"]');
+        const apellidoInput = form.querySelector('input[name="apellido"]');
+
+        const dni = dniInput ? dniInput.value.trim() : '';
+        const nombre = nombreInput ? nombreInput.value.trim() : '';
+        const apellido = apellidoInput ? apellidoInput.value.trim() : '';
+
+        // Determine the best search term:
+        // - If DNI looks like a real number (7-9 digits), search by DNI
+        // - Otherwise combine apellido + nombre for a more precise match
+        let term = '';
+        if (dni && !dni.startsWith('INC') && /^\d{7,9}$/.test(dni)) {
+            term = dni;
+        } else {
+            term = (apellido + ' ' + nombre).trim();
+        }
+
+        if (term.length < 2) {
+            return;
+        }
+
+        debounceTimerEdicion = setTimeout(() => {
+            fetch(`/api/v1/mercaderia/entregas/buscar-socio?term=${encodeURIComponent(term)}`)
+                .then(r => r.json())
+                .then(data => {
+                    const padronMatches = data.filter(p => p.origen === 'Padrón Electoral');
+                    const container = document.getElementById('dynamic-suggestions-container');
+                    if (!container) return;
+
+                    if (padronMatches.length === 0) {
+                        container.innerHTML = '';
+                        return;
+                    }
+
+                    let buttonsHtml = '';
+                    padronMatches.slice(0, 5).forEach(p => {
+                        buttonsHtml += `
+                            <button type="button"
+                                    onclick="autofillBeneficiarioForm(this, '${p.dni}', '${p.apellido}', '${p.nombre}')"
+                                    class="px-3 py-2 bg-white hover:bg-orange-100 text-slate-800 hover:text-orange-950 font-bold rounded-lg border border-orange-200 hover:border-orange-300 transition-all text-xs text-left flex flex-col shadow-sm cursor-pointer">
+                                <span class="text-orange-800 font-mono">DNI: ${p.dni}</span>
+                                <span class="text-[11px] font-semibold mt-0.5">${p.apellido}, ${p.nombre}</span>
+                            </button>
+                        `;
+                    });
+
+                    container.innerHTML = `
+                        <div class="bg-orange-50 border border-orange-200 rounded-xl p-4 text-xs space-y-2 mt-4">
+                            <div class="font-bold text-orange-900 flex items-center gap-1.5">
+                                <svg class="h-5 w-5 text-orange-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                Coincidencias sugeridas en el Padrón Electoral:
+                            </div>
+                            <p class="text-[11px] text-orange-700">Haz click en cualquiera de las siguientes opciones para autocompletar la ficha:</p>
+                            <div class="flex flex-wrap gap-2.5">
+                                ${buttonsHtml}
+                            </div>
+                        </div>
+                    `;
+                });
+        }, 300);
+    }</script>
+
+<script>
+    function processEditDniSide(input, side) {
+        const file = input.files[0];
+        if (!file) return;
+
+        const statusMessage = document.getElementById('edit-ocr-status-message');
+        const previewContainer = document.getElementById(`edit-${side}-preview-container`);
+        const previewImg = document.getElementById(`edit-${side}-preview`);
+        const base64Input = document.getElementById(`edit-foto-${side}-base64`);
+
+        statusMessage.textContent = `Procesando ${side}...`;
+        statusMessage.className = 'text-xs font-semibold text-slate-500';
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const img = new Image();
+            img.onload = function () {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                const maxDim = 900;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > maxDim || height > maxDim) {
+                    if (width > height) {
+                        height = Math.round((height * maxDim) / width);
+                        width = maxDim;
+                    } else {
+                        width = Math.round((width * maxDim) / height);
+                        height = maxDim;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(img, 0, 0, width, height);
+
+                const webpBase64 = canvas.toDataURL('image/webp', 0.7);
+
+                base64Input.value = webpBase64;
+                previewImg.src = webpBase64;
+                previewContainer.classList.remove('hidden');
+
+                statusMessage.textContent = `✓ ${side === 'frente' ? 'Frente' : 'Dorso'} cargado y optimizado.`;
+                statusMessage.className = 'text-xs font-bold text-green-600';
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearEditDniSide(side) {
+        document.getElementById(`edit-dni-${side}-file-input`).value = '';
+        document.getElementById(`edit-foto-${side}-base64`).value = '';
+        document.getElementById(`edit-${side}-preview-container`).classList.add('hidden');
+        document.getElementById(`edit-${side}-preview`).src = '';
+        const statusMessage = document.getElementById('edit-ocr-status-message');
+        statusMessage.textContent = `Foto de ${side === 'frente' ? 'frente' : 'dorso'} eliminada.`;
+        statusMessage.className = 'text-xs font-medium text-slate-500';
+    }
+</script>

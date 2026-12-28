@@ -1,0 +1,94 @@
+<div class="bg-white rounded-xl shadow-md border border-amber-200 overflow-hidden">
+    <!-- Header -->
+    <div class="p-6 bg-amber-50 border-b border-amber-100 flex items-center space-x-3">
+        <div class="p-2 bg-amber-100 text-amber-800 rounded-full">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+        </div>
+        <div>
+            <h3 class="text-lg font-bold text-amber-900">DNI no registrado</h3>
+            <p class="text-xs text-amber-700 font-mono mt-0.5">El DNI <span class="font-bold underline">{{.DNI}}</span> no existe en el sistema. Registre los datos del solicitante.</p>
+        </div>
+    </div>
+
+    <!-- Formulario de Alta -->
+    <form hx-post="/api/v1/personas" 
+          hx-target="#panel-resultado"
+          class="p-6 space-y-6">
+        
+        <!-- DNI ya asignado -->
+        <input type="hidden" name="dni" value="{{.DNI}}">
+        <input type="hidden" name="estado" value="Completo">
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Nombre</label>
+                <input type="text" name="nombre" required placeholder="Nombre del solicitante" value="{{.Nombre}}"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Apellido</label>
+                <input type="text" name="apellido" required placeholder="Apellido del solicitante" value="{{.Apellido}}"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Teléfono</label>
+                <input type="text" name="telefono" placeholder="Ej: 3402-123456"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Dirección</label>
+                <input type="text" name="direccion" placeholder="Ej: Av. San Martín 123"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Barrio</label>
+                <select name="barrio"
+                        class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm bg-white font-bold text-slate-700">
+                    <option value="" selected>No especificado / Otro</option>
+                    <option value="Barrio Nista">Barrio Nista</option>
+                    <option value="Barrio Costa">Barrio Costa</option>
+                    <option value="Fighiera">Fighiera (Pueblo)</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Email <span class="text-slate-400 font-normal italic">(opcional)</span></label>
+                <input type="email" name="email" placeholder="solicitante@example.com"
+                       class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Calidad / Clasificación de Vulnerabilidad</label>
+                <select name="calidad_persona" required
+                        class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm bg-white">
+                    <option value="NO_REQUIERE_ASISTENCIA">No requiere asistencia</option>
+                    <option value="SITUACION_MEDIA">Situación Media</option>
+                    <option value="CRITICA_POBREZA">Crítica - Pobreza</option>
+                    <option value="CRITICA_LABORAL">Crítica - Laboral</option>
+                    <option value="CRITICA_CATASTROFE">Crítica - Catástrofe</option>
+                    <option value="CRITICA_VIOLENCIA">Crítica - Violencia</option>
+                    <option value="CRITICA_NINEZ">Crítica - Niñez</option>
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Observaciones Técnicas</label>
+            <textarea name="observaciones_tecnicas" rows="3" placeholder="Detalle la situación social/técnica en la que se encuentra la persona..."
+                      class="block w-full border border-slate-300 rounded-md py-2 px-3 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 text-sm shadow-sm"></textarea>
+        </div>
+
+        <div class="flex justify-end">
+            <button type="submit"
+                    class="inline-flex justify-center py-2.5 px-6 border border-transparent rounded-md text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition-colors duration-150">
+                Dar de Alta y Cargar Ficha
+            </button>
+        </div>
+    </form>
+</div>

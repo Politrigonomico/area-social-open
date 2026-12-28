@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprobante de Entrega - Comuna de Fighiera</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                color: black;
+                font-size: 12px;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .print-border {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 md:p-8 flex flex-col items-center">
+
+    <!-- Print Control Bar -->
+    <div class="no-print max-w-2xl w-full bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <span class="text-sm font-semibold text-slate-700">Comprobante de Transacción Oficial</span>
+        <div class="flex flex-col xs:flex-row items-stretch xs:items-center gap-2.5 w-full sm:w-auto justify-end">
+            <button onclick="window.close()" class="w-full sm:w-auto px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors justify-center inline-flex items-center">
+                Cerrar Ventana
+            </button>
+            <button onclick="compartirPDF()" class="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm transition-colors inline-flex items-center justify-center gap-1.5">
+                <svg class="h-5 w-5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.513 2.262 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.42 9.864-9.864.002-2.637-1.03-5.118-2.905-6.993-1.876-1.875-4.357-2.903-6.995-2.903-5.44 0-9.863 4.418-9.867 9.863-.001 1.73.457 3.419 1.32 4.925l-.995 3.635 3.722-.975zm11.367-7.391c-.329-.164-1.942-.959-2.242-1.069-.3-.11-.518-.164-.736.164-.218.328-.847 1.069-1.038 1.287-.191.219-.382.246-.71.082-.329-.164-1.389-.512-2.645-1.633-.977-.872-1.636-1.95-1.828-2.279-.191-.329-.02-.507.144-.671.149-.147.329-.383.493-.574.164-.192.219-.329.329-.548.11-.219.055-.411-.027-.574-.082-.164-.736-1.777-1.009-2.434-.266-.641-.539-.553-.736-.563-.19-.01-.41-.01-.628-.01-.218 0-.573.082-.874.411-.3.328-1.146 1.12-1.146 2.733 0 1.613 1.173 3.17 1.337 3.389.164.218 2.302 3.513 5.576 4.922.778.336 1.386.537 1.86.688.784.249 1.498.214 2.062.13.629-.094 1.942-.794 2.215-1.56.273-.765.273-1.422.191-1.56-.082-.138-.3-.218-.629-.382z"/>
+                </svg>
+                Compartir por WhatsApp (PDF)
+            </button>
+            <button onclick="window.print()" class="w-full sm:w-auto px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors justify-center inline-flex items-center">
+                Imprimir Acta
+            </button>
+        </div>
+    </div>
+
+    <!-- Printable Receipt Layout -->
+    <div id="comprobante-contenido" class="bg-white max-w-2xl w-full p-8 md:p-12 rounded-2xl shadow-md print-border border border-slate-200 space-y-8">
+        
+        <!-- Header -->
+        <div class="border-b border-slate-200 pb-6 flex justify-between items-start">
+            <div>
+                <h1 class="text-xl font-bold text-slate-900 tracking-tight">COMUNA DE FIGHIERA</h1>
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mt-0.5">Área de Acción Social</p>
+                <p class="text-[10px] text-slate-400 mt-2 font-mono">Fighiera, Santa Fe, Argentina</p>
+            </div>
+            <div class="text-right">
+                <span class="px-3 py-1 bg-slate-100 text-slate-800 rounded font-mono font-bold text-xs uppercase">Comprobante Oficial</span>
+                <p class="text-[11px] text-slate-500 mt-3">Fecha: <strong class="text-slate-800 font-mono">{{.Fecha}}</strong></p>
+            </div>
+        </div>
+
+        <!-- Beneficiary and Operator Information -->
+        <div class="grid grid-cols-2 gap-6 text-sm">
+            <div class="space-y-2">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Beneficiario</h3>
+                <div class="font-bold text-slate-800 text-base">{{.Persona.Apellido}}, {{.Persona.Nombre}}</div>
+                <div class="text-slate-600 font-mono">DNI: {{.Persona.DNI}}</div>
+                <div class="text-slate-600">Dirección: {{if .Persona.Direccion}}{{.Persona.Direccion}}{{else}}—{{end}}</div>
+            </div>
+            <div class="space-y-2 text-right">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Detalles de Registro</h3>
+                <div>Retirado por: <strong class="text-slate-800">{{.RetiradoPor}}</strong></div>
+                <div>Operador: <strong class="text-slate-800">{{.Operador}}</strong></div>
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden mt-6">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                    <tr>
+                        <th class="px-4 py-3 text-left">Insumo / Involucrado</th>
+                        <th class="px-4 py-3 text-center w-20">Cantidad</th>
+                        <th class="px-4 py-3 text-right">Abonado Beneficiario</th>
+                        <th class="px-4 py-3 text-right">Subsidio Comunal</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700 bg-white">
+                    {{range .Entregas}}
+                    <tr>
+                        <td class="px-4 py-3.5 font-bold text-slate-900">{{.Articulo.Nombre}}</td>
+                        <td class="px-4 py-3.5 text-center font-mono font-bold">{{.Cantidad}}</td>
+                        <td class="px-4 py-3.5 text-right font-mono">
+                            {{if gt .MontoAbonado 0.0}}${{printf "%.2f" .MontoAbonado}}{{else}}—{{end}}
+                        </td>
+                        <td class="px-4 py-3.5 text-right font-mono">
+                            {{if gt .MontoSubsidio 0.0}}${{printf "%.2f" .MontoSubsidio}}{{else}}—{{end}}
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Financial Summary (if subsidies exist) -->
+        {{if .HasSubsidio}}
+        <div class="bg-emerald-50/50 border border-emerald-100 rounded-xl p-4 flex justify-between items-center text-xs">
+            <div>
+                <span class="text-emerald-800 font-bold">Resumen de Subsidios</span>
+                <p class="text-slate-500 mt-0.5">Valores imputados al presupuesto comunal de acción social.</p>
+            </div>
+            <div class="text-right space-y-1 font-mono">
+                <div>Total Abonado: <strong class="text-slate-800">${{printf "%.2f" .TotalAbonado}}</strong></div>
+                <div>Total Subsidio: <strong class="text-emerald-700 font-bold">${{printf "%.2f" .TotalSubsidio}}</strong></div>
+            </div>
+        </div>
+        {{end}}
+
+        <!-- Signatures Section -->
+        <div class="grid grid-cols-2 gap-12 pt-16 text-center text-xs">
+            <div class="space-y-2">
+                <div class="border-t border-slate-300 pt-3 mx-4 text-slate-500 font-medium">Firma del Beneficiario</div>
+            </div>
+            <div class="space-y-2">
+                <div class="border-t border-slate-300 pt-3 mx-4 text-slate-500 font-medium">Firma Operador Comunal</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Trigger print on load and PDF sharing logic -->
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                window.print();
+            }, 500);
+        });
+
+        function compartirPDF() {
+            const element = document.getElementById('comprobante-contenido');
+            
+            // Set options
+            const opt = {
+                margin:       [10, 10, 10, 10],
+                filename:     'Comprobante_Entrega_{{.Persona.DNI}}.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, logging: false },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Temporary styling tweak to remove borders/shadows/rounded corners for the PDF export
+            const originalBoxShadow = element.style.boxShadow;
+            const originalBorder = element.style.border;
+            element.style.boxShadow = 'none';
+            element.style.border = 'none';
+
+            // Generate PDF
+            html2pdf().set(opt).from(element).outputPdf('blob').then(function(pdfBlob) {
+                // Restore original styles
+                element.style.boxShadow = originalBoxShadow;
+                element.style.border = originalBorder;
+
+                const file = new File([pdfBlob], "Comprobante_Entrega_{{.Persona.DNI}}.pdf", { type: "application/pdf" });
+                
+                // If Web Share API supports files
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    navigator.share({
+                        files: [file],
+                        title: 'Comprobante de Entrega - Comuna de Fighiera',
+                        text: 'Comprobante Oficial de Entrega de Acción Social'
+                    }).catch(err => {
+                        console.log("Error al compartir: ", err);
+                        downloadBlob(pdfBlob);
+                    });
+                } else {
+                    // Fallback to direct download
+                    downloadBlob(pdfBlob);
+                }
+            }).catch(err => {
+                console.error("Error al generar PDF: ", err);
+                element.style.boxShadow = originalBoxShadow;
+                element.style.border = originalBorder;
+            });
+        }
+
+        function downloadBlob(blob) {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "Comprobante_Entrega_{{.Persona.DNI}}.pdf";
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

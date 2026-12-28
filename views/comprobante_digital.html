@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprobante Digital - Comuna de Fighiera</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start p-4 sm:p-6 sm:justify-center">
+
+    <!-- Barra de acciones mobile (no se imprime) -->
+    <div class="no-print w-full max-w-md mb-4 bg-white rounded-xl shadow-sm border border-slate-200 p-3 flex flex-wrap justify-between items-center gap-2">
+        <span class="text-sm font-semibold text-slate-700">Comprobante Digital</span>
+        <div class="flex gap-2">
+            <button onclick="window.close()" class="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                Cerrar
+            </button>
+            <button onclick="window.print()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm transition-colors">
+                Imprimir / PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Digital Ticket Container -->
+    <div class="bg-white max-w-md w-full rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden relative">
+        
+        <!-- Header Banner -->
+        <div class="bg-slate-900 text-white p-6 text-center space-y-2 relative">
+            <!-- Decorative circle -->
+            <div class="absolute -top-12 -left-12 w-28 h-28 rounded-full bg-slate-800/40 blur-xl"></div>
+            <div class="absolute -bottom-12 -right-12 w-28 h-28 rounded-full bg-slate-800/40 blur-xl"></div>
+
+            <div class="mx-auto w-12 h-12 rounded-2xl bg-sky-500 flex items-center justify-center text-white font-extrabold text-lg shadow-lg">
+                CF
+            </div>
+            <h1 class="text-lg font-bold tracking-tight">COMUNA DE FIGHIERA</h1>
+            <p class="text-[10px] text-sky-400 font-bold uppercase tracking-widest">Área de Acción Social</p>
+        </div>
+
+        <!-- Receipt Body -->
+        <div class="p-6 space-y-6">
+            
+            <!-- Metadata & Title -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4 gap-2">
+                <div>
+                    <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded text-[9px] font-bold uppercase tracking-wider">
+                        Comprobante Digital
+                    </span>
+                </div>
+                <div class="text-right">
+                    <p class="text-[10px] text-slate-400">Fecha de Registro</p>
+                    <p class="text-xs font-semibold text-slate-800 font-mono">{{.Fecha}}</p>
+                </div>
+            </div>
+
+            <!-- Beneficiary info -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 space-y-3">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Beneficiario Titular</div>
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 leading-tight">{{.Persona.Nombre}} {{.Persona.Apellido}}</h2>
+                    <p class="text-xs text-slate-500 mt-1 font-mono">DNI: {{.Persona.DNI}}</p>
+                    {{if .Persona.Direccion}}
+                    <p class="text-xs text-slate-500 font-medium">Dirección: {{.Persona.Direccion}}</p>
+                    {{end}}
+                </div>
+            </div>
+
+            <!-- Items list -->
+            <div class="space-y-3">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Detalle de Insumos Entregados</div>
+                
+                <div class="divide-y divide-slate-100 border border-slate-100 rounded-2xl overflow-hidden bg-slate-50/30">
+                    {{range .Entregas}}
+                    <div class="p-4 flex justify-between items-center">
+                        <div class="space-y-1">
+                            <p class="text-sm font-bold text-slate-800">{{.Articulo.Nombre}}</p>
+                            {{if or (gt .MontoAbonado 0.0) (gt .MontoSubsidio 0.0)}}
+                            <p class="text-[10px] text-emerald-600 font-bold">
+                                Categoria: Subsidio Social
+                            </p>
+                            {{end}}
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-extrabold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg">
+                                x{{.Cantidad}}
+                            </span>
+                        </div>
+                    </div>
+                    {{end}}
+                </div>
+            </div>
+
+            <!-- Financial block if subsidies exist -->
+            {{if .HasSubsidio}}
+            <div class="bg-emerald-50/40 border border-emerald-100 rounded-2xl p-4 space-y-2">
+                <div class="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">Desglose de Subsidio Social</div>
+                <div class="space-y-1.5 text-xs text-slate-600 font-mono">
+                    <div class="flex justify-between">
+                        <span>Abonado por Beneficiario:</span>
+                        <span class="font-bold text-slate-800">${{printf "%.2f" .TotalAbonado}}</span>
+                    </div>
+                    <div class="flex justify-between border-t border-emerald-100/50 pt-1.5">
+                        <span class="font-bold text-emerald-800">Costo Cubierto por Comuna:</span>
+                        <span class="font-extrabold text-emerald-700">${{printf "%.2f" .TotalSubsidio}}</span>
+                    </div>
+                </div>
+            </div>
+            {{end}}
+
+            <!-- Operator and delivery details -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-[11px] text-slate-500">
+                <div>
+                    <span class="block text-[9px] uppercase tracking-wider text-slate-400 font-bold">Retiró</span>
+                    <strong class="text-slate-700">{{.RetiradoPor}}</strong>
+                </div>
+                <div class="text-right">
+                    <span class="block text-[9px] uppercase tracking-wider text-slate-400 font-bold">Registró</span>
+                    <strong class="text-slate-700">{{.Operador}}</strong>
+                </div>
+            </div>
+
+            <!-- QR or signature stamp replacement -->
+            <div class="border-t border-slate-100 pt-5 text-center space-y-2">
+                <div class="inline-flex items-center space-x-1.5 bg-slate-100 px-3 py-1 rounded-full text-[9px] font-bold text-slate-500 uppercase tracking-wider">
+                    <svg class="h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <span>Firma Digital Comuna de Fighiera</span>
+                </div>
+                <p class="text-[9px] text-slate-400">Este comprobante digital tiene validez oficial de registro sin requerir firmas físicas.</p>
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

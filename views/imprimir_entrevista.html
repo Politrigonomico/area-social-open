@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte de Entrevista - {{.NombreSocio}}</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 11pt;
+            color: #1a1a1a;
+            padding: 20mm;
+            background: #fff;
+            line-height: 1.6;
+        }
+        .header {
+            display: flex;
+            justify-content: border-box;
+            border-bottom: 3px solid #312e81; /* Indigo color */
+            padding-bottom: 12px;
+            margin-bottom: 24px;
+        }
+        .header-content {
+            flex-grow: 1;
+        }
+        .header h1 { font-size: 20pt; color: #312e81; font-weight: 800; text-transform: uppercase; }
+        .header .subtitle { font-size: 10pt; color: #4b5563; font-weight: 600; margin-top: 2px; }
+        .header .area-badge {
+            font-size: 10pt;
+            color: #312e81;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .section { margin-bottom: 20px; }
+        .section-title {
+            font-size: 12pt;
+            font-weight: 700;
+            color: #312e81;
+            border-bottom: 1px solid #cbd5e1;
+            padding-bottom: 4px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 24px;
+        }
+        .field { display: flex; gap: 8px; }
+        .field-label { font-weight: 700; min-width: 120px; color: #374151; }
+        .field-value { color: #111827; }
+        .relato-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 16px;
+            min-height: 150px;
+            font-size: 10.5pt;
+            white-space: pre-wrap;
+            color: #1f2937;
+        }
+        .intervencion-box {
+            background: #fdf2f8; /* Light pink background */
+            border: 1px solid #fbcfe8;
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 10.5pt;
+            white-space: pre-wrap;
+            color: #1f2937;
+        }
+        .firma {
+            margin-top: 60px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .firma-line {
+            width: 220px;
+            border-top: 1.5px solid #374151;
+            text-align: center;
+            padding-top: 6px;
+            font-size: 9.5pt;
+            color: #4b5563;
+            font-weight: 600;
+        }
+        .footer {
+            margin-top: 40px;
+            padding-top: 12px;
+            border-top: 1px solid #cbd5e1;
+            font-size: 8.5pt;
+            color: #9ca3af;
+            display: flex;
+            justify-content: space-between;
+        }
+        @media print {
+            body { padding: 10mm; }
+            .no-print { display: none !important; }
+            @page { size: A4; margin: 15mm; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barra de Control (No Imprimible) -->
+    <div class="no-print" style="background: #f1f5f9; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5e1; margin-bottom: 20px; font-size: 10pt; font-family: sans-serif; border-radius: 6px;">
+        <span style="font-weight: 600; color: #334155;">Vista Previa del Reporte de Entrevista</span>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="window.print()" style="background: #312e81; color: white; border: none; padding: 6px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;">Imprimir</button>
+            <button onclick="window.close()" style="background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; padding: 6px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-content">
+            <h1>Área Social</h1>
+            <div class="subtitle">Comuna de Fighiera</div>
+        </div>
+        <div style="text-align: right;">
+            <div class="area-badge">{{.AreaLabel}}</div>
+            <div style="margin-top: 4px; font-size: 9.5pt; color: #4b5563;">DNI: {{.DNI}}</div>
+        </div>
+    </div>
+
+    <!-- Datos de la Entrevista -->
+    <div class="section">
+        <div class="section-title">Datos del Abordaje</div>
+        <div class="grid">
+            <div class="field"><span class="field-label">Beneficiario:</span><span class="field-value" style="font-weight: bold;">{{.NombreSocio}}</span></div>
+            <div class="field"><span class="field-label">DNI:</span><span class="field-value font-mono">{{.DNI}}</span></div>
+            <div class="field"><span class="field-label">Profesional:</span><span class="field-value">Prof. {{.Profesional}}</span></div>
+            <div class="field"><span class="field-label">Fecha:</span><span class="field-value">{{.Fecha}}</span></div>
+        </div>
+    </div>
+
+    <!-- Relato de la Sesión -->
+    <div class="section">
+        <div class="section-title">Relato del Suceso o Sesión</div>
+        <div class="relato-box">{{.Relato}}</div>
+    </div>
+
+    <!-- Intervención Realizada -->
+    {{if .Intervencion}}
+    <div class="section">
+        <div class="section-title">Intervenciones y Acciones Realizadas</div>
+        <div class="intervencion-box">{{.Intervencion}}</div>
+    </div>
+    {{end}}
+
+    <!-- Firmas -->
+    <div class="firma">
+        <div class="firma-line" style="{{if and .ProfesionalObj .ProfesionalObj.FirmaProfRuta}}border-top: none;{{end}}">
+            {{if and .ProfesionalObj .ProfesionalObj.FirmaProfRuta}}
+                <div style="height: 70px; display: flex; justify-content: center; align-items: flex-end; margin-bottom: 6px;">
+                    <img src="{{.ProfesionalObj.FirmaProfRuta}}" alt="Firma del Profesional" style="max-height: 65px; mix-blend-mode: multiply; object-fit: contain;">
+                </div>
+                <div style="border-top: 1.5px solid #374151; padding-top: 4px;">Firma del Profesional</div>
+            {{else}}
+                Firma del Profesional
+            {{end}}
+            <div style="font-size: 8.5pt; color: #64748b; font-weight: normal; margin-top: 4px;">{{if .ProfesionalObj}}{{.ProfesionalObj.Nombre}}{{else}}Prof. {{.Profesional}}{{end}}</div>
+        </div>
+        <div class="firma-line" style="border-top: {{if .RequiereFirma}}none{{else}}1.5px solid #374151{{end}}; text-align: center;">
+            {{if .RequiereFirma}}
+                <div style="height: 70px; display: flex; justify-content: center; align-items: flex-end; margin-bottom: 6px;">
+                    <img src="{{.FirmaRuta}}" alt="Firma del Beneficiario/Tutor" style="max-height: 65px; mix-blend-mode: multiply; object-fit: contain;">
+                </div>
+                <div style="border-top: 1.5px solid #374151; padding-top: 4px;">Firma del Beneficiario/Tutor</div>
+                <div style="margin-top: 8px; text-align: left; font-size: 6.5pt; font-family: monospace; color: #64748b; line-height: 1.2; background: #f8fafc; border: 1px solid #e2e8f0; padding: 6px; border-radius: 4px;">
+                    <div style="font-weight: bold; color: #0f172a;">VERIFICACIÓN DIGITAL COMUNAL</div>
+                    <div><strong>Fecha:</strong> {{if .FirmaFecha}}{{.FirmaFecha.Format "02/01/2006 15:04:05"}}{{else}}{{.Fecha}}{{end}}</div>
+                    <div><strong>Integridad:</strong> <span style="word-break: break-all;">{{.HashIntegridad}}</span></div>
+                    <div style="color: #16a34a; font-weight: bold; margin-top: 2px;">✓ FIRMA CRIPTOGRÁFICAMENTE VÁLIDA</div>
+                </div>
+            {{else}}
+                Firma del Beneficiario/Tutor
+            {{end}}
+        </div>
+    </div>
+
+    <!-- Cláusula legal de firma electrónica (Art. 288 CCyCN) -->
+    {{if .RequiereFirma}}
+    <div style="margin-top: 28px; padding: 12px 16px; border: 1px solid #cbd5e1; border-left: 4px solid #312e81; border-radius: 4px; background: #f8fafc; font-size: 8.5pt; color: #334155; line-height: 1.5; text-align: justify;">
+        <strong style="color: #312e81;">Declaración de validez de firma electrónica:</strong>
+        La presente firma electrónica es válida bajo los términos del Art. 288 del Código Civil y Comercial de la Nación de la República Argentina. El firmante ratifica la inalterabilidad del documento garantizada por el Hash de Integridad
+        <span style="font-family: monospace; word-break: break-all; color: #0f172a;">{{.HashIntegridad}}</span>.
+    </div>
+    {{end}}
+
+    <!-- Sello de auditoría de extracción (Ley 25.326) -->
+    {{if .TokenVerificacion}}
+    <div style="margin-top: 14px; padding: 10px 16px; border: 1px dashed #94a3b8; border-radius: 4px; background: #fffbeb; font-size: 8pt; color: #475569; line-height: 1.5; text-align: justify;">
+        <strong style="color: #b45309;">CONSTANCIA DE EXTRACCIÓN — </strong>
+        Documento extraído por el operador <strong>{{.OperadorNombre}}</strong> el <strong>{{.FechaImpresion}}</strong> mediante el Sistema de Gestión Comunal{{if .DestinoExtraccion}} con destino declarado: <strong>{{.DestinoExtraccion}}</strong>{{end}}.
+        <div style="margin-top: 4px;">Hash de Verificación: <span style="font-family: monospace; word-break: break-all; color: #0f172a;">{{.TokenVerificacion}}</span></div>
+    </div>
+    {{end}}
+
+    <!-- Footer -->
+    <div class="footer">
+        <span>Registro de Abordaje Comunitario — Sistema P.I.G.S.</span>
+        <span>Impreso el: {{now | date "02/01/2006"}}</span>
+    </div>
+
+    <script>
+        // Auto launch print dialog on load
+        window.onload = function() {
+            window.print();
+        }
+    </script>
+</body>
+</html>

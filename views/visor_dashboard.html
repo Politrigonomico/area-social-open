@@ -1,0 +1,422 @@
+<div class="max-w-7xl mx-auto px-4 py-6 space-y-8 print:p-0 print:space-y-4 print:max-w-full">
+    <style>
+        @media print {
+            /* Forzar el layout de impresión a tamaño de página fijo */
+            @page {
+                size: A4 portrait;
+                margin: 1cm;
+            }
+            body {
+                width: 1024px !important;
+                min-width: 1024px !important;
+                zoom: 0.75; /* Escalar el contenido para que entre en la hoja móvil */
+            }
+            /* Ocultar botones e interfaces no deseadas */
+            button, .bottom-nav-mobile, header, nav {
+                display: none !important;
+            }
+            /* Asegurar visualización de los grids en columnas horizontales */
+            .grid {
+                display: grid !important;
+            }
+            /* Forzar visualización horizontal de KPIs */
+            .grid-cols-1.sm:grid-cols-2.lg:grid-cols-5 {
+                grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+                gap: 12px !important;
+            }
+            /* Forzar visualización horizontal de Gráficos al imprimir */
+            .grid-cols-1.lg:grid-cols-3 {
+                display: block !important; /* Desactivar grid para permitir saltos de página fluidos */
+            }
+            .grid-cols-1.lg:grid-cols-3 > div {
+                width: 100% !important;
+            }
+            .lg:col-span-2 {
+                width: 100% !important;
+                margin-bottom: 2rem !important;
+            }
+            /* Ajuste de anchos para stock e inventario */
+            .grid-cols-1.lg:grid-cols-2 {
+                grid-template-columns: 1fr !important;
+            }
+            .max-h-\[300px\] {
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            /* Forzar salto de página al gráfico donut y resumen */
+            .print-section-derivaciones {
+                page-break-before: always !important;
+                break-before: page !important;
+                margin-top: 2rem !important;
+                display: block !important;
+            }
+            .bg-white {
+                break-inside: avoid !important;
+            }
+        }
+    </style>
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <div class="h-14 w-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shadow-sm">
+                <svg class="h-7 w-7 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black text-slate-900 tracking-tight">Estadísticas de Impacto Social</h1>
+                <p class="text-sm text-slate-500 mt-0.5">Auditoría Comunal en tiempo real — Monitoreo de uso del programa</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <script>
+                function forcePrintDesktop() {
+                    // 1. Guardar la configuración original de viewport
+                    const originalViewport = document.querySelector('meta[name="viewport"]');
+                    const originalContent = originalViewport ? originalViewport.getAttribute('content') : null;
+
+                    // 2. Cambiar temporalmente a ancho de escritorio para forzar renderizado de PC en el PDF
+                    if (originalViewport) {
+                        originalViewport.setAttribute('content', 'width=1280, initial-scale=1');
+                    } else {
+                        const meta = document.createElement('meta');
+                        meta.name = "viewport";
+                        meta.content = "width=1280, initial-scale=1";
+                        document.getElementsByTagName('head')[0].appendChild(meta);
+                    }
+
+                    // 3. Pequeño delay para que el render del navegador se reacomode, imprimir y restaurar
+                    setTimeout(() => {
+                        window.print();
+                        setTimeout(() => {
+                            if (originalViewport && originalContent) {
+                                originalViewport.setAttribute('content', originalContent);
+                            }
+                        }, 500);
+                    }, 250);
+                }
+            </script>
+            <button onclick="forcePrintDesktop()" class="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold shadow-sm hover:bg-slate-50 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer">
+                <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                </svg>
+                Imprimir Reporte
+            </button>
+        </div>
+    </div>
+
+    <!-- KPIs Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+        <!-- Card 1: Beneficiarios -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-150 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Beneficiarios</span>
+                <div class="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{.TotalPersonas}}</span>
+                <p class="text-[10px] text-slate-500 mt-1 font-semibold">Ciudadanos en el padrón</p>
+            </div>
+        </div>
+
+        <!-- Card 2: Familias -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-150 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Grupos Familiares</span>
+                <div class="h-8 w-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{.TotalGrupos}}</span>
+                <p class="text-[10px] text-slate-500 mt-1 font-semibold">Núcleos de convivencia</p>
+            </div>
+        </div>
+
+        <!-- Card 3: Entregas -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-150 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Entregas Totales</span>
+                <div class="h-8 w-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{.TotalEntregas}}</span>
+                <p class="text-[10px] text-slate-500 mt-1 font-semibold">Asistencias directas registradas</p>
+            </div>
+        </div>
+
+        <!-- Card 4: Gabinetes -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-150 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Casos en Gabinete</span>
+                <div class="h-8 w-8 rounded-lg bg-rose-50 flex items-center justify-center text-rose-600">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{.TotalAbordajes}}</span>
+                <p class="text-[10px] text-slate-500 mt-1 font-semibold">Abordajes técnicos y entrevistas</p>
+            </div>
+        </div>
+
+        <!-- Card 5: Personal -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-150 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Personal Activo</span>
+                <div class="h-8 w-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-3xl font-extrabold text-slate-900 tracking-tight">{{.TotalOperadores}}</span>
+                <p class="text-[10px] text-slate-500 mt-1 font-semibold">Agentes operando el sistema</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Histórico e Impacto -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2 space-y-4">
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Histórico de Atenciones</h3>
+                <p class="text-xs text-slate-400">Evolución del impacto social mes a mes en el municipio</p>
+            </div>
+            <div id="chart-historico" class="w-full h-80"></div>
+        </div>
+
+        <!-- Turnos y Distribución de Gabinetes -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4 print-section-derivaciones">
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Resumen de Derivaciones</h3>
+                <p class="text-xs text-slate-400">Distribución de atenciones solicitadas por gabinete técnico</p>
+            </div>
+            <div id="chart-turnos" class="w-full h-64 flex items-center justify-center"></div>
+            <div class="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-center">
+                <div>
+                    <span class="text-sm font-extrabold text-amber-600">{{.TurnosPendientes}}</span>
+                    <p class="text-[10px] text-slate-400 font-semibold uppercase">Turnos Pendientes</p>
+                </div>
+                <div class="border-l border-slate-100">
+                    <span class="text-sm font-extrabold text-emerald-600">{{.TurnosAtendidos}}</span>
+                    <p class="text-[10px] text-slate-400 font-semibold uppercase">Turnos Completados</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section: Stock & Actividad Reciente -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Stock de Insumos -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between">
+            <div class="mb-4">
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Inventario de Asistencia</h3>
+                <p class="text-xs text-slate-400">Nivel de stock en almacén para entrega directa</p>
+            </div>
+            <div class="overflow-y-auto max-h-[300px] border border-slate-100 rounded-xl divide-y divide-slate-100">
+                {{range .Articulos}}
+                <div class="px-4 py-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                    <div>
+                        <span class="text-sm font-bold text-slate-700">{{.Nombre}}</span>
+                        <p class="text-[10px] text-slate-400 uppercase font-medium">{{.Categoria}}</p>
+                    </div>
+                    <div class="text-right">
+                        {{if lte .StockActual 10}}
+                        <span class="px-2.5 py-1 rounded-full bg-red-50 text-red-700 text-xs font-bold border border-red-200">
+                            {{.StockActual}} unid. (Bajo)
+                        </span>
+                        {{else if lte .StockActual 30}}
+                        <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200">
+                            {{.StockActual}} unid. (Medio)
+                        </span>
+                        {{else}}
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+                            {{.StockActual}} unid.
+                        </span>
+                        {{end}}
+                    </div>
+                </div>
+                {{else}}
+                <div class="p-8 text-center text-slate-400 italic text-sm">
+                    No hay insumos registrados en el almacén de asistencia.
+                </div>
+                {{end}}
+            </div>
+        </div>
+
+        <!-- Feed de Actividad Reciente -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between print:hidden">
+            <div class="mb-4">
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Actividad en Tiempo Real</h3>
+                <p class="text-xs text-slate-400">Bitácora consolidada de intervenciones del Área Social</p>
+            </div>
+            <div class="overflow-y-auto max-h-[300px] space-y-3.5 pr-2">
+                {{range .ActividadReciente}}
+                <div class="flex items-start gap-3 border-l-2 {{if eq .Tipo "Mercadería"}}border-sky-500{{else if eq .Tipo "Género"}}border-rose-500{{else if eq .Tipo "Niñez"}}border-violet-500{{else if eq .Tipo "Discapacidad"}}border-emerald-500{{else}}border-slate-400{{end}} pl-3 py-0.5">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold text-slate-800 leading-snug">{{.Descripcion}}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">
+                            Realizado por <span class="font-bold text-slate-500">@{{.Operador}}</span> · {{.FechaForm}}
+                        </p>
+                    </div>
+                    <span class="text-[9px] uppercase font-extrabold tracking-wider px-2 py-0.5 rounded {{if eq .Tipo "Mercadería"}}bg-sky-50 text-sky-700 border border-sky-100{{else if eq .Tipo "Género"}}bg-rose-50 text-rose-700 border border-rose-100{{else if eq .Tipo "Niñez"}}bg-violet-50 text-violet-700 border border-violet-100{{else if eq .Tipo "Discapacidad"}}bg-emerald-50 text-emerald-700 border border-emerald-100{{else}}bg-slate-50 text-slate-600 border border-slate-100{{end}} shrink-0">
+                        {{.Tipo}}
+                    </span>
+                </div>
+                {{else}}
+                <div class="p-8 text-center text-slate-400 italic text-sm">
+                    No se registra actividad reciente en el sistema.
+                </div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ApexCharts Script CDN -->
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. Fetch de estadísticas históricas para los gráficos
+    fetch('/api/visor/stats')
+        .then(response => response.json())
+        .then(data => {
+            const meses = data.map(d => d.mes);
+            const entregas = data.map(d => d.entregas);
+            const genero = data.map(d => d.genero);
+            const ninez = data.map(d => d.ninez);
+            const discapacidad = data.map(d => d.discapacidad);
+            const especial = data.map(d => d.especial);
+
+            // Calcular totales para la torta
+            const totalGen = genero.reduce((a, b) => a + b, 0);
+            const totalNin = ninez.reduce((a, b) => a + b, 0);
+            const totalDisc = discapacidad.reduce((a, b) => a + b, 0);
+            const totalEsp = especial.reduce((a, b) => a + b, 0);
+
+            // Renderizar Gráfico Histórico
+            new ApexCharts(document.querySelector("#chart-historico"), {
+                series: [{
+                    name: 'Entregas Alimentarias',
+                    type: 'column',
+                    data: entregas
+                }, {
+                    name: 'Abordajes Gabinete',
+                    type: 'line',
+                    data: data.map(d => d.genero + d.ninez + d.discapacidad + d.especial)
+                }],
+                chart: {
+                    height: window.innerWidth < 640 ? 260 : 320,
+                    type: 'line',
+                    toolbar: { show: false },
+                    fontFamily: 'Inter, sans-serif',
+                    sparkline: {
+                        enabled: false
+                    }
+                },
+                stroke: {
+                    width: [0, 3],
+                    curve: 'smooth'
+                },
+                colors: ['#0ea5e9', '#6366f1'],
+                dataLabels: {
+                    enabled: false // Desactivado para evitar amontonamiento en móviles
+                },
+                labels: meses,
+                xaxis: {
+                    type: 'category',
+                    labels: {
+                        style: {
+                            fontSize: '9px'
+                        }
+                    }
+                },
+                yaxis: [{
+                    title: { 
+                        text: window.innerWidth < 640 ? '' : 'Entregas (Bolsón / Insumos)',
+                        style: { fontSize: '11px' }
+                    },
+                    labels: {
+                        style: { fontSize: '9px' }
+                    }
+                }, {
+                    opposite: true,
+                    title: { 
+                        text: window.innerWidth < 640 ? '' : 'Intervenciones en Gabinetes',
+                        style: { fontSize: '11px' }
+                    },
+                    labels: {
+                        style: { fontSize: '9px' }
+                    }
+                }],
+                legend: {
+                    position: 'top',
+                    fontSize: '11px',
+                    offsetY: -5
+                },
+                grid: {
+                    borderColor: '#f1f5f9',
+                    padding: {
+                        left: 5,
+                        right: 5
+                    }
+                }
+            }).render();
+
+            // Renderizar Gráfico de Donut (Distribución Gabinetes)
+            new ApexCharts(document.querySelector("#chart-turnos"), {
+                series: [totalGen, totalNin, totalDisc, totalEsp],
+                chart: {
+                    type: 'donut',
+                    height: 250,
+                    fontFamily: 'Inter, sans-serif'
+                },
+                labels: ['Género', 'Niñez', 'Discapacidad', 'Casos Especiales'],
+                colors: ['#f43f5e', '#8b5cf6', '#10b981', '#64748b'],
+                legend: {
+                    position: 'bottom',
+                    fontSize: '11px'
+                },
+                dataLabels: {
+                    enabled: true,
+                    formatter: function(val, opts) {
+                        return opts.w.config.series[opts.seriesIndex];
+                    }
+                },
+                plotOptions: {
+                    pie: {
+                        donut: {
+                            size: '60%',
+                            labels: {
+                                show: true,
+                                total: {
+                                    show: true,
+                                    label: 'Abordajes',
+                                    formatter: () => totalGen + totalNin + totalDisc + totalEsp
+                                }
+                            }
+                        }
+                    }
+                }
+            }).render();
+
+        })
+        .catch(err => console.error("Error cargando estadísticas del visor:", err));
+});
+</script>

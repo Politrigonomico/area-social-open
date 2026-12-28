@@ -1,0 +1,107 @@
+<div id="modal-editar-usuario" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+     onclick="if(event.target === this) document.getElementById('modal-editar-usuario').remove()">
+    <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full max-h-screen overflow-y-auto transform transition-all duration-200 ease-out scale-100">
+        <div class="sticky top-0 px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <span class="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                </span>
+                <h3 class="font-bold text-slate-900 text-base">Editar Permisos y Datos</h3>
+            </div>
+            <button type="button" onclick="document.getElementById('modal-editar-usuario').remove()"
+                    class="text-slate-400 hover:text-slate-600 text-xl leading-none font-semibold">
+                ✕
+            </button>
+        </div>
+
+        <form hx-post="/admin/usuarios/actualizar/{{.U.ID}}"
+              hx-target="#user-row-{{.U.ID}}"
+              hx-swap="outerHTML"
+              hx-on::after-request="if(event.detail.successful) document.getElementById('modal-editar-usuario').remove()"
+              class="p-6 space-y-5">
+              
+            <!-- Información Básica -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nombre</label>
+                    <input type="text" name="nombre" value="{{.U.Nombre}}" required
+                           class="block w-full border border-slate-300 rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-slate-800 font-medium bg-slate-50">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Apellido</label>
+                    <input type="text" name="apellido" value="{{.U.Apellido}}" required
+                           class="block w-full border border-slate-300 rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-slate-800 font-medium bg-slate-50">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">DNI</label>
+                    <input type="text" name="dni" value="{{.U.DNI}}" required
+                           class="block w-full border border-slate-300 rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-slate-800 font-medium bg-slate-50">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Email</label>
+                    <input type="email" name="email" value="{{.U.Email}}"
+                           class="block w-full border border-slate-300 rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm text-slate-800 font-medium bg-slate-50">
+                </div>
+            </div>
+
+            <!-- Áreas de Acceso -->
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">Áreas de Acceso Permitidas</label>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <label class="flex items-center space-x-3 text-sm text-slate-700 font-medium hover:text-slate-900 cursor-pointer">
+                        <input type="checkbox" name="area_asignada" value="ASISTENCIA" {{if .U.TieneArea "ASISTENCIA"}}checked{{end}}
+                               class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        <span>Asistencia Directa / Mercadería (ASISTENCIA)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 text-sm text-slate-700 font-medium hover:text-slate-900 cursor-pointer">
+                        <input type="checkbox" name="area_asignada" value="GENERO" {{if .U.TieneArea "GENERO"}}checked{{end}}
+                               class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        <span>Área de Género (GENERO)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 text-sm text-slate-700 font-medium hover:text-slate-900 cursor-pointer">
+                        <input type="checkbox" name="area_asignada" value="NINEZ" {{if .U.TieneArea "NINEZ"}}checked{{end}}
+                               class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        <span>Área de Niñez (NINEZ)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 text-sm text-slate-700 font-medium hover:text-slate-900 cursor-pointer">
+                        <input type="checkbox" name="area_asignada" value="DISCAPACIDAD" {{if .U.TieneArea "DISCAPACIDAD"}}checked{{end}}
+                               class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        <span>Área de Discapacidad (DISCAPACIDAD)</span>
+                    </label>
+                    <label class="flex items-center space-x-3 text-sm text-slate-700 font-medium hover:text-slate-900 cursor-pointer">
+                        <input type="checkbox" name="area_asignada" value="ESPECIAL" {{if .U.TieneArea "ESPECIAL"}}checked{{end}}
+                               class="rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+                        <span>Casos Especiales (ESPECIAL)</span>
+                    </label>
+                    <div class="border-t border-slate-200 my-2 pt-2"></div>
+                    <label class="flex items-center space-x-3 text-sm text-amber-700 font-bold hover:text-amber-900 cursor-pointer">
+                        <input type="checkbox" name="area_asignada" value="ADMIN" {{if eq .U.Rol "ADMIN"}}checked{{end}}
+                               class="rounded text-amber-600 focus:ring-amber-500 border-slate-300">
+                        <span>Dirección General / Administrador (ADMIN)</span>
+                    </label>
+                </div>
+            </div>
+
+
+
+            <div id="edit-error-feedback"></div>
+
+            <div class="flex justify-end space-x-3 pt-3">
+                <button type="button" onclick="document.getElementById('modal-editar-usuario').remove()"
+                        class="px-4 py-2 border border-slate-300 rounded-xl text-slate-700 text-sm font-bold hover:bg-slate-50 cursor-pointer">
+                    Cancelar
+                </button>
+                <button type="submit"
+                        class="px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm cursor-pointer flex items-center gap-1.5">
+                    <span id="edit-spinner" class="hidden hx-indicator animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+                    Guardar Cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

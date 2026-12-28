@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#0c4a6e">
+    <title>Área Social - Comuna de Fighiera</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- HTMX CDN -->
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-active {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-left: 4px solid #38bdf8;
+        }
+        /* Chat flotante y Copiloto */
+        #chat-widget-panel, #copiloto-widget-panel {
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0s;
+        }
+        #chat-widget-panel.chat-hidden, #copiloto-widget-panel.chat-hidden {
+            opacity: 0;
+            transform: translateY(8px) scale(0.97);
+            pointer-events: none;
+            visibility: hidden;
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
+        }
+        #chat-widget-panel.chat-visible, #copiloto-widget-panel.chat-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: all;
+            visibility: visible;
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0s;
+        }
+        @keyframes badge-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        .badge-pulse { animation: badge-pulse 1s ease-in-out infinite; }
+
+        /* Mobile: chat panel y copiloto panel ocupan casi toda la pantalla */
+        @media (max-width: 767px) {
+            #chat-widget-panel, #copiloto-widget-panel {
+                position: fixed !important;
+                bottom: 72px !important;
+                left: 8px !important;
+                right: 8px !important;
+                width: auto !important;
+                height: 70vh !important;
+                max-height: 500px !important;
+            }
+        }
+
+        /* Inputs no hacen zoom en iOS (text-base = 16px) */
+        @media (max-width: 767px) {
+            input[type="text"],
+            input[type="email"],
+            input[type="tel"],
+            input[type="number"],
+            input[type="date"],
+            input[type="search"],
+            select,
+            textarea {
+                font-size: 16px !important;
+            }
+        }
+
+        /* Safe area para iPhones con muesca */
+        body {
+            padding-bottom: env(safe-area-inset-bottom, 0);
+        }
+        .bottom-nav-mobile {
+            padding-bottom: env(safe-area-inset-bottom, 0);
+        }
+        
+        @media print {
+            nav, 
+            aside, 
+            header,
+            footer,
+            .no-print,
+            .fixed,
+            .hidden.md\:flex,
+            .md\:hidden,
+            #chat-widget-button,
+            #chat-widget-panel,
+            button {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                overflow: visible !important;
+                display: block !important;
+            }
+            main, 
+            .flex-1 {
+                overflow: visible !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+        }
+
+        /* --- Estilos de Alto Contraste (WCAG AAA) para Carmen --- */
+        .alto-contraste, .alto-contraste * {
+            background-color: #000000 !important;
+            color: #ffff00 !important; /* Amarillo de alto contraste */
+            border-color: #ffffff !important;
+            text-shadow: none !important;
+            box-shadow: none !important;
+        }
+
+        /* Inputs y Selects */
+        .alto-contraste input, 
+        .alto-contraste select, 
+        .alto-contraste textarea {
+            background-color: #111111 !important;
+            color: #ffffff !important;
+            border: 2px solid #ffff00 !important;
+            font-size: 1.1rem !important;
+        }
+
+        /* Focus en elementos interactivos */
+        .alto-contraste *:focus {
+            outline: 3px solid #00ff00 !important; /* Verde brillante para foco */
+        }
+
+        /* Enlaces, Botones y Acciones */
+        .alto-contraste a, 
+        .alto-contraste button,
+        .alto-contraste [role="button"] {
+            background-color: #000000 !important;
+            color: #00ffff !important; /* Cian brillante para enlaces/acciones */
+            text-decoration: underline !important;
+            border: 2px solid #00ffff !important;
+            font-weight: bold !important;
+        }
+
+        .alto-contraste a:hover, 
+        .alto-contraste button:hover {
+            background-color: #ffff00 !important;
+            color: #000000 !important;
+            text-decoration: none !important;
+        }
+
+        /* Textos secundarios o deshabilitados */
+        .alto-contraste .text-gray-500, 
+        .alto-contraste .text-slate-500,
+        .alto-contraste .text-muted,
+        .alto-contraste p,
+        .alto-contraste span:not(.font-bold) {
+            color: #ffffff !important; /* Blanco puro para legibilidad del texto normal */
+        }
+
+        /* Encabezados */
+        .alto-contraste h1, 
+        .alto-contraste h2, 
+        .alto-contraste h3, 
+        .alto-contraste h4 {
+            color: #ffff00 !important;
+            font-weight: 900 !important;
+            text-decoration: underline !important;
+        }
+
+        /* Iconos SVG */
+        .alto-contraste svg {
+            stroke: currentColor !important;
+            fill: none !important;
+        }
+        .alto-contraste svg[fill="currentColor"] {
+            fill: currentColor !important;
+        }
+
+        /* Ocultar OCR, Chat y Copiloto en la barra de abajo (bottom-nav-mobile) para Carmen */
+        .alto-contraste .bottom-nav-mobile a[href*="carga-foto"],
+        .alto-contraste .bottom-nav-mobile button[onclick*="ChatWidget"],
+        .alto-contraste .bottom-nav-mobile button[onclick*="CopilotoWidget"] {
+            display: none !important;
+        }
+    </style>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const currentPath = window.location.pathname;
+            const links = document.querySelectorAll("nav a, .fixed a");
+            links.forEach(link => {
+                if (link.getAttribute("href") === currentPath) {
+                    if (link.classList.contains("rounded-md")) {
+                        link.classList.add("sidebar-active");
+                    } else {
+                        link.classList.remove("text-sky-200");
+                        link.classList.add("text-white", "font-bold");
+                        // Find the SVG and make it active
+                        const svg = link.querySelector("svg");
+                        if (svg) svg.classList.add("text-white");
+                    }
+                }
+            });
+        });
+    </script>
+</head>
+<body class="h-full flex flex-col md:flex-row overflow-hidden bg-slate-50 {{ if and .User (eq .User.Username "carmen") }}alto-contraste{{ end }}">
+
+    <!-- Sidebar (Desktop) -->
+    {{ if .Area }}
+    <div class="hidden md:flex md:flex-shrink-0">
+        <div class="flex flex-col w-64 bg-primary-900 text-white">
+            <div class="flex items-center justify-start h-16 px-4 bg-primary-950 border-b border-primary-800 gap-3">
+                <img src="/logos/Logo_Sin_Fondo.png" alt="Logo Comuna" class="h-10 w-auto object-contain">
+                <span class="text-xs font-bold tracking-wider text-sky-400 uppercase truncate">
+                    {{ if eq .Area "asistencia" }}
+                    ASISTENCIA DIRECTA
+                    {{ else if eq .Area "genero" }}
+                    ÁREA GÉNERO
+                    {{ else if eq .Area "ninez" }}
+                    ÁREA NIÑEZ
+                    {{ else if eq .Area "discapacidad" }}
+                    ÁREA DISCAPACIDAD
+                    {{ else if eq .Area "visor" }}
+                    VISOR COMUNAL
+                    {{ else }}
+                    P.I.G.S.
+                    {{ end }}
+                </span>
+            </div>
+            <div class="flex flex-col flex-1 overflow-y-auto">
+                <nav class="flex-1 px-2 py-4 space-y-1">
+
+
+                    <!-- Menú de Administración General (ADMIN) -->
+                    {{ if eq .Area "admin" }}
+                    <a href="/admin/usuarios" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        Gestión de Operadores
+                    </a>
+                    
+                    <a href="/admin/oficinas" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                        </svg>
+                        Administrar Oficinas
+                    </a>
+
+                    <a href="/mi-perfil" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        Mi Perfil
+                    </a>
+                    
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Grupos Familiares
+                    </a>
+
+                    <a href="/visor/dashboard" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z" />
+                        </svg>
+                        Dashboard Comunal
+                    </a>
+
+                    <div class="mt-4 pt-4 border-t border-white/10 space-y-1">
+                        <span class="px-4 text-[10px] font-bold text-sky-400/60 uppercase tracking-widest block mb-2">Accesos Rápidos</span>
+                        <a href="/genero/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-rose-500 mr-3"></span>
+                            Área Género
+                        </a>
+                        <a href="/ninez/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-violet-500 mr-3"></span>
+                            Área Niñez
+                        </a>
+                        <a href="/discapacidad/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-3"></span>
+                            Área Discapacidad
+                        </a>
+                        <a href="/especial/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-slate-500 mr-3"></span>
+                            Casos Especiales
+                        </a>
+                        <a href="/asistencia/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150 border-t border-white/5 mt-1 pt-1">
+                            <span class="w-2 h-2 rounded-full bg-sky-500 mr-3"></span>
+                            Asistencia Directa
+                        </a>
+                    </div>
+                    {{ end }}
+
+                    <!-- Menú de Visor Comunal -->
+                    {{ if eq .Area "visor" }}
+                    <a href="/visor/dashboard" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z" />
+                        </svg>
+                        Dashboard Comunal
+                    </a>
+                    
+                    {{ if .User.EsAdmin }}
+                    <a href="/admin/usuarios" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        Volver a Administración
+                    </a>
+                    {{ end }}
+                    {{ end }}
+
+                    <!-- Menú de Asistencia Directa -->
+                    {{ if eq .Area "asistencia" }}
+                    <a href="/asistencia/inicio" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                        </svg>
+                        Buscador / Panel
+                    </a>
+                    {{ if .User.PuedeAsistencia }}
+                    <a href="/asistencia/personas/nuevo" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.11" />
+                        </svg>
+                        Nuevo Beneficiario
+                    </a>
+                    <a href="/asistencia/inventario" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                        </svg>
+                        Inventario y Stock
+                    </a>
+                    <a href="/asistencia/turnos" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        Gestión de Turnos
+                    </a>
+                    <a href="/asistencia/notificaciones" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                        Notificaciones y Correos
+                    </a>
+                    <a href="/asistencia/informes" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z" />
+                        </svg>
+                        Tablero Informes
+                    </a>
+                    <a href="/asistencia/carga-foto" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        Carga por Foto (OCR)
+                    </a>
+                    <a href="/asistencia/auditoria" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                        Auditoría de Datos
+                    </a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Grupos Familiares
+                    </a>
+
+                    {{ if or .User.EsAdmin (.User.TieneArea "GENERO") (.User.TieneArea "NINEZ") (.User.TieneArea "DISCAPACIDAD") (.User.TieneArea "ESPECIAL") }}
+                    <div class="mt-4 pt-4 border-t border-white/10 space-y-1">
+                        <span class="px-4 text-[10px] font-bold text-sky-400/60 uppercase tracking-widest block mb-2">Accesos Rápidos</span>
+                        {{ if or .User.EsAdmin (.User.TieneArea "GENERO") }}
+                        <a href="/genero/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-rose-500 mr-3"></span>
+                            Área Género
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "NINEZ") }}
+                        <a href="/ninez/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-violet-500 mr-3"></span>
+                            Área Niñez
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "DISCAPACIDAD") }}
+                        <a href="/discapacidad/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-3"></span>
+                            Área Discapacidad
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "ESPECIAL") }}
+                        <a href="/especial/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-slate-500 mr-3"></span>
+                            Casos Especiales
+                        </a>
+                        {{ end }}
+                    </div>
+                    {{ end }}
+                    
+                    {{ end }}
+                    {{ end }}
+
+                    <!-- Menú de Género -->
+                    {{ if eq .Area "genero" }}
+                    <a href="/genero/inicio" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        Fichas de Entrevistas
+                    </a>
+                    <a href="/asistencia/personas/nuevo?area=genero" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.11" />
+                        </svg>
+                        Registrar Persona
+                    </a>
+                    <a href="/tecnico/informes?area=genero" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Historial de Informes
+                    </a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Grupos Familiares
+                    </a>
+                    
+                    {{ if or .User.EsAdmin (.User.TieneArea "GENERO") (.User.TieneArea "NINEZ") (.User.TieneArea "DISCAPACIDAD") (.User.TieneArea "ASISTENCIA") (.User.TieneArea "ESPECIAL") }}
+                    <div class="mt-4 pt-4 border-t border-white/10 space-y-1">
+                        <span class="px-4 text-[10px] font-bold text-sky-400/60 uppercase tracking-widest block mb-2">Accesos Rápidos</span>
+                        {{ if or .User.EsAdmin (.User.TieneArea "GENERO") }}
+                        <a href="/genero/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-rose-500 mr-3"></span>
+                            Área Género
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "NINEZ") }}
+                        <a href="/ninez/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-violet-500 mr-3"></span>
+                            Área Niñez
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "DISCAPACIDAD") }}
+                        <a href="/discapacidad/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-3"></span>
+                            Área Discapacidad
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "ASISTENCIA") }}
+                        <a href="/asistencia/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-sky-500 mr-3"></span>
+                            Asistencia Directa
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "ESPECIAL") }}
+                        <a href="/especial/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-slate-500 mr-3"></span>
+                            Casos Especiales
+                        </a>
+                        {{ end }}
+                    </div>
+                    {{ end }}
+                    {{ end }}
+
+                    <!-- Menú de Niñez -->
+                    {{ if eq .Area "ninez" }}
+                    <a href="/ninez/inicio" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        Gabinete Interdisciplinario
+                    </a>
+                    <a href="/asistencia/personas/nuevo?area=ninez" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.11" />
+                        </svg>
+                        Registrar Persona
+                    </a>
+                    <a href="/tecnico/informes?area=ninez" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Historial de Informes
+                    </a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Grupos Familiares
+                    </a>
+                    
+                    {{ if or .User.EsAdmin (.User.TieneArea "GENERO") (.User.TieneArea "NINEZ") (.User.TieneArea "DISCAPACIDAD") (.User.TieneArea "ASISTENCIA") (.User.TieneArea "ESPECIAL") }}
+                    <div class="mt-4 pt-4 border-t border-white/10 space-y-1">
+                        <span class="px-4 text-[10px] font-bold text-sky-400/60 uppercase tracking-widest block mb-2">Accesos Rápidos</span>
+                        {{ if or .User.EsAdmin (.User.TieneArea "GENERO") }}
+                        <a href="/genero/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-rose-500 mr-3"></span>
+                            Área Género
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "NINEZ") }}
+                        <a href="/ninez/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-violet-500 mr-3"></span>
+                            Área Niñez
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "DISCAPACIDAD") }}
+                        <a href="/discapacidad/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-3"></span>
+                            Área Discapacidad
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "ASISTENCIA") }}
+                        <a href="/asistencia/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150 font-bold text-sky-300">
+                            <span class="w-2 h-2 rounded-full bg-sky-500 mr-3"></span>
+                            Asistencia Directa
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "ESPECIAL") }}
+                        <a href="/especial/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-slate-500 mr-3"></span>
+                            Casos Especiales
+                        </a>
+                        {{ end }}
+                    </div>
+                    {{ end }}
+                    {{ end }}
+
+                    <!-- Menú de Discapacidad -->
+                    {{ if eq .Area "discapacidad" }}
+                    <a href="/discapacidad/inicio" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14a7 7 0 01-14 0c0-3.866 3-7 7-7s7 3.134 7 7zM12 3a3 3 0 100 6 3 3 0 000-6z" />
+                        </svg>
+                        Panel Principal
+                    </a>
+                    <a href="/asistencia/personas/nuevo?area=discapacidad" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.11" />
+                        </svg>
+                        Registrar Persona
+                    </a>
+                    <a href="/tecnico/informes?area=discapacidad" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Historial de Informes
+                    </a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Grupos Familiares
+                    </a>
+                    
+                    {{ if or .User.EsAdmin (.User.TieneArea "GENERO") (.User.TieneArea "NINEZ") (.User.TieneArea "DISCAPACIDAD") (.User.TieneArea "ASISTENCIA") (.User.TieneArea "ESPECIAL") }}
+                    <div class="mt-4 pt-4 border-t border-white/10 space-y-1">
+                        <span class="px-4 text-[10px] font-bold text-sky-400/60 uppercase tracking-widest block mb-2">Accesos Rápidos</span>
+                        {{ if or .User.EsAdmin (.User.TieneArea "GENERO") }}
+                        <a href="/genero/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-rose-500 mr-3"></span>
+                            Área Género
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "NINEZ") }}
+                        <a href="/ninez/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-violet-500 mr-3"></span>
+                            Área Niñez
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "DISCAPACIDAD") }}
+                        <a href="/discapacidad/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-3"></span>
+                            Área Discapacidad
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "ASISTENCIA") }}
+                        <a href="/asistencia/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150 font-bold text-sky-300">
+                            <span class="w-2 h-2 rounded-full bg-sky-500 mr-3"></span>
+                            Asistencia Directa
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "ESPECIAL") }}
+                        <a href="/especial/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-slate-500 mr-3"></span>
+                            Casos Especiales
+                        </a>
+                        {{ end }}
+                    </div>
+                    {{ end }}
+                    {{ end }}
+
+                    <!-- Menú de Casos Especiales -->
+                    {{ if eq .Area "especial" }}
+                    <a href="/especial/inicio" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Registro de Casos
+                    </a>
+                    <a href="/asistencia/personas/nuevo?area=especial" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.11" />
+                        </svg>
+                        Registrar Persona
+                    </a>
+                    <a href="/tecnico/informes?area=especial" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Historial de Informes
+                    </a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Grupos Familiares
+                    </a>
+                    
+                    {{ if or .User.EsAdmin (.User.TieneArea "GENERO") (.User.TieneArea "NINEZ") (.User.TieneArea "DISCAPACIDAD") (.User.TieneArea "ASISTENCIA") (.User.TieneArea "ESPECIAL") }}
+                    <div class="mt-4 pt-4 border-t border-white/10 space-y-1">
+                        <span class="px-4 text-[10px] font-bold text-sky-400/60 uppercase tracking-widest block mb-2">Accesos Rápidos</span>
+                        {{ if or .User.EsAdmin (.User.TieneArea "GENERO") }}
+                        <a href="/genero/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-rose-500 mr-3"></span>
+                            Área Género
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "NINEZ") }}
+                        <a href="/ninez/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-violet-500 mr-3"></span>
+                            Área Niñez
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "DISCAPACIDAD") }}
+                        <a href="/discapacidad/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-3"></span>
+                            Área Discapacidad
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "ASISTENCIA") }}
+                        <a href="/asistencia/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150 font-bold text-sky-300">
+                            <span class="w-2 h-2 rounded-full bg-sky-500 mr-3"></span>
+                            Asistencia Directa
+                        </a>
+                        {{ end }}
+                        {{ if or .User.EsAdmin (.User.TieneArea "ESPECIAL") }}
+                        <a href="/especial/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-slate-500 mr-3"></span>
+                            Casos Especiales
+                        </a>
+                        {{ end }}
+                    </div>
+                    {{ end }}
+                    {{ end }}
+                    <!-- Menú de Grupos Familiares (Módulo Independiente) -->
+                    {{ if eq .Area "grupos-familiares" }}
+                    {{ if .User.EsAdmin }}
+                    <a href="/admin/usuarios" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        Gestión de Operadores
+                    </a>
+                    
+                    <a href="/admin/oficinas" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                        </svg>
+                        Administrar Oficinas
+                    </a>
+
+                    <a href="/mi-perfil" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        Mi Perfil
+                    </a>
+                    
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Buscador de Grupos
+                    </a>
+
+                    <div class="mt-4 pt-4 border-t border-white/10 space-y-1">
+                        <span class="px-4 text-[10px] font-bold text-sky-400/60 uppercase tracking-widest block mb-2">Accesos Rápidos</span>
+                        <a href="/genero/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-rose-500 mr-3"></span>
+                            Área Género
+                        </a>
+                        <a href="/ninez/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-violet-500 mr-3"></span>
+                            Área Niñez
+                        </a>
+                        <a href="/discapacidad/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-3"></span>
+                            Área Discapacidad
+                        </a>
+                        <a href="/especial/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-slate-500 mr-3"></span>
+                            Casos Especiales
+                        </a>
+                        <a href="/asistencia/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150 border-t border-white/5 mt-1 pt-1">
+                            <span class="w-2 h-2 rounded-full bg-sky-500 mr-3"></span>
+                            Asistencia Directa
+                        </a>
+                    </div>
+                    {{ else }}
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150">
+                        <svg class="mr-3 h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        Buscador de Grupos
+                    </a>
+                    {{ if .ReturnURL }}
+                    <a href="{{ .ReturnURL }}" class="flex items-center px-4 py-3 text-sm font-extrabold rounded-md text-emerald-400 hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 01-18 0z" />
+                        </svg>
+                        {{ .ReturnLabel }}
+                    </a>
+                    {{ else }}
+                    <a href="/selector" class="flex items-center px-4 py-3 text-sm font-medium rounded-md text-white hover:bg-white/10 transition-colors duration-150 border-t border-white/10 mt-2">
+                        <svg class="mr-3 h-6 w-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                        </svg>
+                        Volver al Selector
+                    </a>
+                    {{ end }}
+
+                    {{ if or (.User.TieneArea "GENERO") (.User.TieneArea "NINEZ") (.User.TieneArea "DISCAPACIDAD") (.User.TieneArea "ASISTENCIA") (.User.TieneArea "ESPECIAL") }}
+                    <div class="mt-4 pt-4 border-t border-white/10 space-y-1">
+                        <span class="px-4 text-[10px] font-bold text-sky-400/60 uppercase tracking-widest block mb-2">Accesos Rápidos</span>
+                        {{ if .User.TieneArea "GENERO" }}
+                        <a href="/genero/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-rose-500 mr-3"></span>
+                            Área Género
+                        </a>
+                        {{ end }}
+                        {{ if .User.TieneArea "NINEZ" }}
+                        <a href="/ninez/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-violet-500 mr-3"></span>
+                            Área Niñez
+                        </a>
+                        {{ end }}
+                        {{ if .User.TieneArea "DISCAPACIDAD" }}
+                        <a href="/discapacidad/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-3"></span>
+                            Área Discapacidad
+                        </a>
+                        {{ end }}
+                        {{ if .User.TieneArea "ASISTENCIA" }}
+                        <a href="/asistencia/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-sky-500 mr-3"></span>
+                            Asistencia Directa
+                        </a>
+                        {{ end }}
+                        {{ if .User.TieneArea "ESPECIAL" }}
+                        <a href="/especial/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors duration-150">
+                            <span class="w-2 h-2 rounded-full bg-slate-500 mr-3"></span>
+                            Casos Especiales
+                        </a>
+                        {{ end }}
+                    </div>
+                    {{ end }}
+                    {{ end }}
+                    {{ end }}
+                </nav>
+            </div>
+            <div class="flex-shrink-0 p-3 border-t border-primary-800 bg-primary-950 space-y-2">
+                {{ if .User.EsAdmin }}
+                <a href="/admin/usuarios" class="flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-amber-900/30 hover:bg-amber-800/40 text-xs font-bold text-amber-300 hover:text-amber-200 transition-colors duration-150 border border-amber-700/40 hover:border-amber-600">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Gestión de Operadores
+                </a>
+                
+                <a href="/admin/oficinas" class="flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-emerald-900/30 hover:bg-emerald-800/40 text-xs font-bold text-emerald-300 hover:text-emerald-200 transition-colors duration-150 border border-emerald-700/40 hover:border-emerald-600">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                    Administrar Oficinas
+                </a>
+                {{ end }}
+                {{ if ne .User.Rol "VISOR" }}
+                <a href="/mi-perfil" class="flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-primary-800/50 hover:bg-primary-700/70 text-xs font-semibold text-sky-300 hover:text-white transition-colors duration-150 border border-primary-700/50 hover:border-primary-600">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                    Mi Perfil
+                </a>
+                {{ end }}
+
+
+                <div class="text-center text-[10px] text-sky-200/60 pt-1">
+                    Comuna de Fighiera &copy; 2026
+                </div>
+            </div>
+        </div>
+    </div>
+    {{ end }}
+
+    <!-- Bottom Nav for Mobile -->
+    {{ if ne .User.Rol "VISOR" }}
+    <div class="bottom-nav-mobile fixed bottom-0 left-0 right-0 bg-primary-900 border-t border-primary-800 flex md:hidden items-center justify-around z-20 shadow-lg text-white" style="height: calc(4rem + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);">
+        {{ if eq .Area "asistencia" }}
+        <a href="/asistencia/inicio" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Buscar</span>
+        </a>
+        {{ if .User.PuedeAsistencia }}
+        <a href="/asistencia/personas/nuevo" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.11" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Nuevo</span>
+        </a>
+        <a href="/asistencia/inventario" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Stock</span>
+        </a>
+        <a href="/asistencia/carga-foto" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Foto OCR</span>
+        </a>
+        {{ end }}
+        <button onclick="toggleChatWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white relative">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <span class="text-[9px] mt-0.5">Chat</span>
+            <span id="chat-unread-badge-mobile" class="absolute top-1 right-3 hidden min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[8px] font-extrabold flex items-center justify-center badge-pulse shadow"></span>
+        </button>
+        <button onclick="toggleCopilotoWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Copiloto</span>
+        </button>
+        <button onclick="toggleMobileMenu()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Menú</span>
+        </button>
+        {{ else if eq .Area "genero" }}
+        <a href="/genero/inicio" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Entrevistas</span>
+        </a>
+        <button onclick="toggleChatWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white relative">
+            <svg class="h-5 w-5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <span class="text-[9px] mt-0.5">Chat</span>
+            <span id="chat-unread-badge-mobile" class="absolute top-1 right-3 hidden min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[8px] font-extrabold flex items-center justify-center badge-pulse shadow"></span>
+        </button>
+        <button onclick="toggleCopilotoWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Copiloto</span>
+        </button>
+        <button onclick="toggleMobileMenu()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Menú</span>
+        </button>
+        {{ else if eq .Area "ninez" }}
+        <a href="/ninez/inicio" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Gabinete</span>
+        </a>
+        <button onclick="toggleChatWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white relative">
+            <svg class="h-5 w-5 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <span class="text-[9px] mt-0.5">Chat</span>
+            <span id="chat-unread-badge-mobile" class="absolute top-1 right-3 hidden min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[8px] font-extrabold flex items-center justify-center badge-pulse shadow"></span>
+        </button>
+        <button onclick="toggleCopilotoWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Copiloto</span>
+        </button>
+        <button onclick="toggleMobileMenu()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Menú</span>
+        </button>
+        {{ else if eq .Area "discapacidad" }}
+        <a href="/discapacidad/inicio" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14a7 7 0 01-14 0c0-3.866 3-7 7-7s7 3.134 7 7zM12 3a3 3 0 100 6 3 3 0 000-6z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Panel</span>
+        </a>
+        <button onclick="toggleChatWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white relative">
+            <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <span class="text-[9px] mt-0.5">Chat</span>
+            <span id="chat-unread-badge-mobile" class="absolute top-1 right-3 hidden min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[8px] font-extrabold flex items-center justify-center badge-pulse shadow"></span>
+        </button>
+        <button onclick="toggleCopilotoWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Copiloto</span>
+        </button>
+        <button onclick="toggleMobileMenu()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Menú</span>
+        </button>
+        {{ else if eq .Area "especial" }}
+        <a href="/especial/inicio" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Casos</span>
+        </a>
+        <button onclick="toggleChatWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white relative">
+            <svg class="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <span class="text-[9px] mt-0.5">Chat</span>
+            <span id="chat-unread-badge-mobile" class="absolute top-1 right-3 hidden min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[8px] font-extrabold flex items-center justify-center badge-pulse shadow"></span>
+        </button>
+        <button onclick="toggleCopilotoWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Copiloto</span>
+        </button>
+        <button onclick="toggleMobileMenu()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Menú</span>
+        </button>
+        {{ else if eq .Area "admin" }}
+        <a href="/admin/usuarios" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Operadores</span>
+        </a>
+        <button onclick="toggleChatWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white relative">
+            <svg class="h-5 w-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <span class="text-[9px] mt-0.5">Chat</span>
+            <span id="chat-unread-badge-mobile" class="absolute top-1 right-3 hidden min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[8px] font-extrabold flex items-center justify-center badge-pulse shadow"></span>
+        </button>
+        <button onclick="toggleCopilotoWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Copiloto</span>
+        </button>
+        <button onclick="toggleMobileMenu()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Menú</span>
+        </button>
+        {{ else if eq .Area "grupos-familiares" }}
+        <a href="/grupos-familiares/buscar" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Buscar</span>
+        </a>
+        <button onclick="toggleChatWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white relative">
+            <svg class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <span class="text-[9px] mt-0.5">Chat</span>
+            <span id="chat-unread-badge-mobile" class="absolute top-1 right-3 hidden min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[8px] font-extrabold flex items-center justify-center badge-pulse shadow"></span>
+        </button>
+        <button onclick="toggleCopilotoWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Copiloto</span>
+        </button>
+        <button onclick="toggleMobileMenu()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Menú</span>
+        </button>
+        {{ else }}
+        <a href="/selector" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Inicio</span>
+        </a>
+        <button onclick="toggleChatWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white relative">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <span class="text-[9px] mt-0.5">Chat</span>
+            <span id="chat-unread-badge-mobile" class="absolute top-1 right-3 hidden min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[8px] font-extrabold flex items-center justify-center badge-pulse shadow"></span>
+        </button>
+        <button onclick="toggleCopilotoWidget()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Copiloto</span>
+        </button>
+        <button onclick="toggleMobileMenu()" class="flex flex-col items-center justify-center flex-1 py-1 text-sky-200 hover:text-white">
+            <svg class="h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span class="text-[9px] mt-0.5">Menú</span>
+        </button>
+        {{ end }}
+    </div>
+    {{ end }}
+
+    <!-- Main Content Area -->
+    <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
+        <!-- Top bar -->
+        <header class="flex-shrink-0 bg-white shadow-sm border-b border-slate-200 z-10">
+            <div class="px-4 sm:px-6">
+                <div class="flex justify-between h-14 items-center">
+                    <h2 class="text-sm md:text-lg font-semibold text-slate-800 truncate">
+                        {{ if eq .Area "asistencia" }}
+                        Módulo de Asistencia Directa y Stock
+                        {{ else if eq .Area "genero" }}
+                        Área de Género y Asistencia
+                        {{ else if eq .Area "ninez" }}
+                        Área de Niñez y Familia
+                        {{ else if eq .Area "discapacidad" }}
+                        Área de Discapacidad y Asistencia
+                        {{ else if eq .Area "especial" }}
+                        Módulo de Casos Especiales y Complejos
+                        {{ else }}
+                        Plataforma Integral de Gestión Social
+                        {{ end }}
+                    </h2>
+                    <div class="flex items-center gap-3">
+                        {{ if ne .User.Rol "VISOR" }}
+                        <a href="/mi-perfil" class="text-xs font-semibold text-slate-700 hover:text-slate-600 transition-colors bg-slate-100 hover:bg-slate-200/85 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5">
+                            <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                            Mi Perfil
+                        </a>
+                        {{ end }}
+                        <a href="/logout" onclick="sessionStorage.removeItem('copiloto_history');" class="text-xs font-semibold text-red-600 hover:text-red-500 transition-colors bg-red-50 hover:bg-red-100/70 px-3 py-1.5 rounded-lg border border-red-200">
+                            Cerrar Sesión
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenido principal -->
+        <main id="main-content" class="flex-1 min-w-0 overflow-y-auto bg-slate-50 p-3 sm:p-4 md:p-6" {{ if ne .User.Rol "VISOR" }}style="padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));"{{ end }}>
+            <div class="md:pb-0">
+            {{embed}}
+            </div>
+        </main>
+    </div>
+
+
+
+    {{ if and .Area (ne .User.Rol "VISOR") }}
+    <!-- ============================================================ -->
+    <!-- COPILOTO DE IA (GEMINI) - Estilo Adaptado Móvil/Desktop      -->
+    <!-- ============================================================ -->
+
+    <!-- Panel del Chat General (Independiente para evitar restricciones de contenedor) -->
+    <!-- Panel del Chat General (Independiente para evitar restricciones de contenedor) -->
+    <div id="chat-widget-panel"
+         class="chat-hidden fixed z-50 flex flex-col overflow-hidden transition-all duration-200 bg-white text-slate-800 border border-slate-200 shadow-2xl rounded-2xl
+                bottom-[72px] left-2 right-2 w-auto h-[70vh] max-h-[500px]
+                md:bottom-[88px] md:right-5 md:left-auto md:w-80 md:h-[420px]">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between px-4 py-3 bg-slate-800 text-white flex-shrink-0 rounded-t-2xl">
+            <div class="flex items-center gap-2">
+                <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
+                <div>
+                    <span class="text-xs font-bold tracking-wide block leading-none" id="chat-panel-title">Chat Coordinación</span>
+                    <span class="text-[9px] text-slate-400 leading-none" id="chat-panel-subtitle">Comunicación Operadores</span>
+                </div>
+            </div>
+            <button onclick="closeChatWidget()" class="text-slate-300 hover:text-white transition-colors p-1 rounded" aria-label="Minimizar chat">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 15l-7-7-7 7"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="flex border-b border-slate-100 bg-slate-50 text-[10px] flex-shrink-0" id="chat-navigation-tabs">
+            <button type="button" class="flex-1 py-2 px-3 text-center font-bold border-b-2 border-sky-600 text-sky-600 focus:outline-none" id="tab-btn-general" onclick="switchChatTab('general')">
+                GENERAL
+            </button>
+            <button type="button" class="flex-1 py-2 px-3 text-center font-semibold text-slate-500 hover:text-slate-700 hover:bg-slate-100/50 border-b-2 border-transparent focus:outline-none flex items-center justify-center gap-1.5" id="tab-btn-privado" onclick="switchChatTab('privado')">
+                DIRECTO
+                <span id="chat-private-total-badge" class="hidden min-w-[14px] h-3.5 px-1 rounded-full bg-red-500 text-white text-[8px] font-extrabold flex items-center justify-center badge-pulse shadow"></span>
+            </button>
+        </div>
+
+        <!-- VISTA CHAT GENERAL -->
+        <div id="chat-general-view" class="flex-1 flex flex-col min-h-0">
+            <!-- Mensajes -->
+            <div class="flex-1 min-h-0 overflow-y-auto bg-slate-50"
+                 id="chat-mensajes-container"
+                 hx-get="/api/chat"
+                 hx-trigger="chatOpened from:body, every 8s"
+                 hx-swap="innerHTML">
+                <div class="p-6 text-center text-slate-400 italic text-xs">Cargando mensajes...</div>
+            </div>
+
+            <!-- Input -->
+            <div class="flex-shrink-0 p-3 border-t border-slate-100 bg-white">
+                <form hx-post="/api/chat"
+                      hx-target="#chat-mensajes-container"
+                      hx-swap="innerHTML"
+                      onsubmit="clearChatInput()"
+                      class="flex gap-2">
+                    <input type="text" name="mensaje" id="chat-widget-input" required autocomplete="off"
+                           placeholder="Escriba un mensaje..."
+                           class="flex-1 min-w-0 border border-slate-200 rounded-lg py-2 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-sky-400 bg-slate-50">
+                    <button type="submit"
+                            class="flex-shrink-0 px-3 py-2 rounded-lg text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 transition-colors">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- VISTA CHAT PRIVADO LISTA DE USUARIOS -->
+        <div id="chat-privado-list-view" class="flex-1 flex flex-col min-h-0 hidden bg-slate-50">
+            <div class="flex-1 min-h-0 overflow-y-auto p-2"
+                 id="chat-privado-usuarios-container"
+                 hx-get="/api/chat/privado/usuarios"
+                 hx-trigger="loadPrivateUsers from:body, every 10s"
+                 hx-swap="innerHTML">
+                <div class="p-6 text-center text-slate-400 italic text-xs">Cargando operadores...</div>
+            </div>
+        </div>
+
+        <!-- VISTA CHAT PRIVADO CONVERSACIÓN ACTIVA -->
+        <div id="chat-privado-chat-view" class="flex-1 flex flex-col min-h-0 hidden">
+            <!-- Header de conversación activa -->
+            <div class="flex items-center gap-2 px-3 py-1.5 bg-slate-100 border-b border-slate-200 flex-shrink-0">
+                <button type="button" class="text-slate-500 hover:text-slate-800 p-1 rounded hover:bg-slate-200/50" onclick="goBackToPrivateUsersList()">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div class="min-w-0">
+                    <span class="text-xs font-bold text-slate-800 block truncate leading-none" id="active-chat-user-name">Operador</span>
+                    <span class="text-[9px] text-slate-500 uppercase font-bold tracking-wide mt-0.5 block leading-none" id="active-chat-user-area">Área</span>
+                </div>
+            </div>
+
+            <!-- Contenedor de mensajes de chat privado -->
+            <div class="flex-1 min-h-0 overflow-y-auto bg-slate-50"
+                 id="chat-privado-mensajes-container">
+                <!-- Se carga vía HTMX al seleccionar un usuario -->
+            </div>
+
+            <!-- Input privado -->
+            <div class="flex-shrink-0 p-3 border-t border-slate-100 bg-white">
+                <form id="chat-privado-form"
+                      hx-post=""
+                      hx-target="#chat-privado-mensajes-container"
+                      hx-swap="innerHTML"
+                      onsubmit="clearPrivateChatInput()"
+                      class="flex gap-2">
+                    <input type="text" name="mensaje" id="chat-privado-input" required autocomplete="off"
+                           placeholder="Escriba un mensaje privado..."
+                           class="flex-1 min-w-0 border border-slate-200 rounded-lg py-2 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-sky-400 bg-slate-50">
+                    <button type="submit"
+                            class="flex-shrink-0 px-3 py-2 rounded-lg text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 transition-colors">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel del Copiloto (Independiente para evitar restricciones de contenedor) -->
+    <div id="copiloto-widget-panel"
+         class="chat-hidden fixed z-50 flex flex-col overflow-hidden transition-all duration-200 bg-slate-900 text-slate-100 border border-slate-800 shadow-2xl rounded-2xl
+                bottom-[72px] left-2 right-2 w-auto h-[70vh] max-h-[500px]
+                md:bottom-[88px] md:right-24 md:left-auto md:w-96 md:h-[460px]">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between px-4 py-3 bg-slate-950 border-b border-slate-800 flex-shrink-0 rounded-t-2xl">
+            <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-lg bg-sky-900/40 border border-sky-500/30 flex items-center justify-center text-sky-400">
+                    <svg class="h-5 w-5 text-sky-400 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <span class="text-xs font-bold tracking-wide block leading-none">Copiloto IA</span>
+                    <span class="text-[9px] text-slate-400 leading-none">Asistente de Navegación</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button onclick="clearCopilotoHistory()" class="text-slate-400 hover:text-red-400 transition-colors p-1 rounded" title="Limpiar conversación">
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+                <button onclick="closeCopilotoWidget()" class="text-slate-400 hover:text-white transition-colors p-1 rounded" aria-label="Minimizar copiloto">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 15l-7-7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mensajes -->
+        <div class="flex-1 min-h-0 overflow-y-auto bg-slate-950 p-4 space-y-4" id="copiloto-mensajes-container">
+            <div class="flex items-start gap-2.5">
+                <div class="w-7 h-7 rounded-lg bg-sky-950 border border-sky-500/20 flex items-center justify-center text-sky-400 text-xs font-bold shrink-0">IA</div>
+                <div class="bg-slate-900 border border-slate-800 text-slate-200 p-3 rounded-2xl rounded-tl-none text-xs max-w-[85%] leading-relaxed shadow-sm">
+                    ¡Hola! Soy tu Copiloto IA. Estoy aquí para guiarte en el uso de la plataforma. ¿En qué puedo ayudarte hoy?
+                </div>
+            </div>
+        </div>
+
+        <!-- Input -->
+        <div id="copiloto-input-area" class="flex-shrink-0 p-3 border-t border-slate-800 bg-slate-900 rounded-b-2xl">
+            {{ if .IsGeminiBlocked }}
+                <div id="copiloto-blocked-banner" class="mb-2 p-2 bg-red-950/60 border border-red-500/30 text-red-200 rounded-xl text-[10px] text-center font-medium animate-pulse">
+                    ⚠️ IA deshabilitada temporalmente. Pruebe en unas horas.
+                </div>
+                <form id="copiloto-form" 
+                      hx-post="/api/copiloto/preguntar"
+                      hx-target="#copiloto-latest-response"
+                      hx-swap="outerHTML"
+                      onsubmit="enviarPreguntaCopiloto(event)"
+                      class="flex gap-2">
+                    <input type="hidden" name="historial" id="copiloto-historial-input" value="[]">
+                    <input type="hidden" id="server-session-token" value="{{ .InstanceID }}">
+                    <input type="text" name="pregunta" id="copiloto-widget-input" disabled autocomplete="off"
+                           placeholder="Deshabilitado temporalmente..."
+                           class="flex-1 min-w-0 border border-slate-800 bg-slate-950/50 text-slate-500 rounded-xl py-2 px-3 text-xs focus:outline-none placeholder-slate-600 cursor-not-allowed">
+                    <button type="submit" id="copiloto-submit-btn" disabled
+                            class="flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-400 bg-slate-800 cursor-not-allowed">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </form>
+            {{ else }}
+                <form id="copiloto-form" 
+                      hx-post="/api/copiloto/preguntar"
+                      hx-target="#copiloto-latest-response"
+                      hx-swap="outerHTML"
+                      onsubmit="enviarPreguntaCopiloto(event)"
+                      class="flex gap-2">
+                    <input type="hidden" name="historial" id="copiloto-historial-input" value="[]">
+                    <input type="hidden" id="server-session-token" value="{{ .InstanceID }}">
+                    <input type="text" name="pregunta" id="copiloto-widget-input" required autocomplete="off"
+                           placeholder="Pregúntame cómo hacer algo..."
+                           class="flex-1 min-w-0 border border-slate-700 bg-slate-950 text-slate-100 rounded-xl py-2 px-3 text-xs focus:outline-none focus:ring-1 focus:ring-sky-500 placeholder-slate-500">
+                    <button type="submit" id="copiloto-submit-btn"
+                            class="flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 transition-colors shadow-lg shadow-sky-900/20">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </form>
+            {{ end }}
+        </div>
+    </div>
+
+    <!-- Botón flotante Chat (Solo Desktop) -->
+    <div id="chat-widget" class="hidden md:block fixed bottom-5 right-5 z-50" style="width:56px;height:56px;">
+        <button id="chat-widget-btn"
+                onclick="toggleChatWidget()"
+                class="w-14 h-14 rounded-full bg-slate-800 hover:bg-slate-700 text-white shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 relative border border-slate-700"
+                aria-label="Abrir chat general">
+            <svg id="chat-icon-open" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <svg id="chat-icon-close" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 15l-7-7-7 7"/>
+            </svg>
+            <span id="chat-unread-badge"
+                  class="absolute -top-1 -right-1 hidden min-w-[20px] h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center badge-pulse shadow">
+            </span>
+        </button>
+    </div>
+
+    <!-- Botón flotante (Solo Desktop) -->
+    <div id="copiloto-widget" class="hidden md:block fixed bottom-5 right-24 z-50" style="width:56px;height:56px;">
+        <button id="copiloto-widget-btn"
+                onclick="toggleCopilotoWidget()"
+                class="w-14 h-14 rounded-full bg-gradient-to-tr from-sky-700 to-indigo-800 hover:from-sky-600 hover:to-indigo-700 text-white shadow-xl flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 relative border border-sky-500/30"
+                aria-label="Abrir asistente de IA">
+            <svg id="copiloto-icon-open" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <svg id="copiloto-icon-close" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 15l-7-7-7 7"/>
+            </svg>
+            <span class="absolute top-0.5 right-0.5 w-2 h-2 bg-sky-400 rounded-full animate-pulse border border-slate-900"></span>
+        </button>
+    </div>
+
+
+    <script>
+        // ============================================================
+        // LÓGICA DEL COPILOTO IA (GEMINI)
+        // ============================================================
+        // Función para efecto máquina de escribir compatible con HTML
+        function typeWriterHTML(element, html, callback) {
+            element.innerHTML = "";
+            let i = 0;
+            let currentHTML = "";
+            
+            function step() {
+                if (i >= html.length) {
+                    if (callback) callback();
+                    return;
+                }
+                
+                // Si encontramos un tag HTML, lo agregamos completo de una sola vez
+                if (html[i] === '<') {
+                    let tagEnd = html.indexOf('>', i);
+                    if (tagEnd !== -1) {
+                        currentHTML += html.substring(i, tagEnd + 1);
+                        i = tagEnd + 1;
+                        element.innerHTML = currentHTML;
+                        setTimeout(step, 0);
+                        return;
+                    }
+                }
+                
+                // Si encontramos una entidad HTML, la agregamos completa
+                if (html[i] === '&') {
+                    let entEnd = html.indexOf(';', i);
+                    if (entEnd !== -1 && (entEnd - i) < 10) {
+                        currentHTML += html.substring(i, entEnd + 1);
+                        i = entEnd + 1;
+                        element.innerHTML = currentHTML;
+                        setTimeout(step, 10);
+                        return;
+                    }
+                }
+                
+                // Agregar un carácter normal
+                currentHTML += html[i];
+                element.innerHTML = currentHTML;
+                i++;
+                
+                var container = document.getElementById('copiloto-mensajes-container');
+                if (container) container.scrollTop = container.scrollHeight;
+                
+                setTimeout(step, 10); // Velocidad: 10ms por caracter
+            }
+            step();
+        }
+
+        var copilotoIsLoading = false;
+        var copilotoIsOpen = false;
+        var copilotoHistory = [];
+        var lastPreguntaSent = "";
+
+        // Resetear historial si cambió el servidor (reinicio) o el usuario logueado
+        try {
+            var currentServerToken = document.getElementById('server-session-token') ? document.getElementById('server-session-token').value : '';
+            var storedServerToken = localStorage.getItem('copiloto_server_token');
+            var currentUsername = "{{ .User.Username }}";
+            var storedUsername = localStorage.getItem('copiloto_username');
+            
+            if (storedServerToken !== currentServerToken || storedUsername !== currentUsername) {
+                sessionStorage.removeItem('copiloto_history');
+                if (currentServerToken) {
+                    localStorage.setItem('copiloto_server_token', currentServerToken);
+                }
+                if (currentUsername) {
+                    localStorage.setItem('copiloto_username', currentUsername);
+                }
+            }
+        } catch(err) {
+            console.error("Error al validar sesión del copiloto", err);
+        }
+
+        // Cargar historial de sessionStorage si existe
+        try {
+            var stored = sessionStorage.getItem('copiloto_history');
+            if (stored) {
+                copilotoHistory = JSON.parse(stored);
+                // Re-renderizar el historial en el contenedor al cargar la página
+                var container = document.getElementById('copiloto-mensajes-container');
+                if (container && copilotoHistory.length > 0) {
+                    var html = `
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-7 h-7 rounded-lg bg-sky-950 border border-sky-500/20 flex items-center justify-center text-sky-400 text-xs font-bold shrink-0">IA</div>
+                        <div class="bg-slate-900 border border-slate-800 text-slate-200 p-3 rounded-2xl rounded-tl-none text-xs max-w-[85%] leading-relaxed shadow-sm">
+                            ¡Bienvenido de nuevo! Aquí está nuestro historial de conversación. ¿En qué puedo ayudarte hoy?
+                        </div>
+                    </div>`;
+                    copilotoHistory.forEach(function(msg) {
+                        if (msg.role === 'user') {
+                            html += `
+                            <div class="flex items-start gap-2.5 justify-end">
+                                <div class="bg-sky-600 text-white p-2.5 rounded-2xl rounded-tr-none text-xs max-w-[85%] leading-relaxed shadow-sm animate-fade-in">
+                                    ${escapeHtml(msg.text)}
+                                </div>
+                            </div>`;
+                        } else {
+                            html += `
+                            <div class="flex items-start gap-2.5 animate-fade-in">
+                                <div class="w-7 h-7 rounded-lg bg-sky-950 border border-sky-500/20 flex items-center justify-center text-sky-400 text-xs font-bold shrink-0">IA</div>
+                                <div class="bg-slate-900 border border-slate-800 text-slate-200 p-3 rounded-2xl rounded-tl-none text-xs max-w-[85%] leading-relaxed shadow-sm flex-1 leading-relaxed">
+                                    ${msg.text}
+                                </div>
+                            </div>`;
+                        }
+                    });
+                    container.innerHTML = html;
+                    setTimeout(function() { container.scrollTop = container.scrollHeight; }, 100);
+                }
+            }
+        } catch(e) {
+            console.error("Error al cargar historial del copiloto", e);
+        }
+
+        // Sincronizar input oculto
+        var histInput = document.getElementById('copiloto-historial-input');
+        if (histInput) {
+            histInput.value = JSON.stringify(copilotoHistory);
+        }
+
+        function toggleCopilotoWidget() {
+            if (copilotoIsOpen) {
+                closeCopilotoWidget();
+            } else {
+                openCopilotoWidget();
+            }
+        }
+
+        function openCopilotoWidget() {
+            copilotoIsOpen = true;
+            // Cerrar el chat general si está abierto para evitar solapamientos
+            if (chatIsOpen) {
+                closeChatWidget();
+            }
+            
+            var panel = document.getElementById('copiloto-widget-panel');
+            var iconOpen = document.getElementById('copiloto-icon-open');
+            var iconClose = document.getElementById('copiloto-icon-close');
+            panel.classList.remove('chat-hidden');
+            panel.classList.add('chat-visible');
+            iconOpen.classList.add('hidden');
+            iconClose.classList.remove('hidden');
+            
+            var input = document.getElementById('copiloto-widget-input');
+            if (input) setTimeout(function() { input.focus(); }, 150);
+            
+            var container = document.getElementById('copiloto-mensajes-container');
+            if (container) container.scrollTop = container.scrollHeight;
+        }
+
+        function closeCopilotoWidget() {
+            copilotoIsOpen = false;
+            var panel = document.getElementById('copiloto-widget-panel');
+            var iconOpen = document.getElementById('copiloto-icon-open');
+            var iconClose = document.getElementById('copiloto-icon-close');
+            panel.classList.remove('chat-visible');
+            panel.classList.add('chat-hidden');
+            iconOpen.classList.remove('hidden');
+            iconClose.classList.add('hidden');
+        }
+
+        function clearCopilotoHistory() {
+            copilotoHistory = [];
+            sessionStorage.removeItem('copiloto_history');
+            var histInput = document.getElementById('copiloto-historial-input');
+            if (histInput) histInput.value = '[]';
+            
+            document.getElementById('copiloto-mensajes-container').innerHTML = `
+            <div class="flex items-start gap-2.5">
+                <div class="w-7 h-7 rounded-lg bg-sky-950 border border-sky-500/20 flex items-center justify-center text-sky-400 text-xs font-bold shrink-0">IA</div>
+                <div class="bg-slate-900 border border-slate-800 text-slate-200 p-3 rounded-2xl rounded-tl-none text-xs max-w-[85%] leading-relaxed shadow-sm">
+                    ¡Conversación reiniciada! ¿Qué duda tienes sobre el sistema?
+                </div>
+            </div>`;
+        }
+
+        function enviarPreguntaCopiloto(e) {
+            var input = document.getElementById('copiloto-widget-input');
+            var submitBtn = document.getElementById('copiloto-submit-btn');
+            
+            if (copilotoIsLoading) {
+                e.preventDefault();
+                return;
+            }
+
+            var pregunta = input.value.trim();
+            if (!pregunta) {
+                e.preventDefault();
+                return;
+            }
+
+            copilotoIsLoading = true;
+            lastPreguntaSent = pregunta;
+
+            // Deshabilitar botón de envío temporalmente, pero mantener el input activo
+            if (submitBtn) submitBtn.disabled = true;
+
+            // Renderizar pregunta en UI
+            var container = document.getElementById('copiloto-mensajes-container');
+            container.innerHTML += `
+            <div class="flex items-start gap-2.5 justify-end">
+                <div class="bg-sky-600 text-white p-2.5 rounded-2xl rounded-tr-none text-xs max-w-[85%] leading-relaxed shadow-sm animate-fade-in">
+                    ${escapeHtml(pregunta)}
+                </div>
+            </div>`;
+
+            // Renderizar indicador de carga
+            container.innerHTML += `
+            <div class="flex items-start gap-2.5" id="copiloto-latest-response">
+                <div class="w-7 h-7 rounded-lg bg-sky-950 border border-sky-500/20 flex items-center justify-center text-sky-400 text-xs font-bold shrink-0">IA</div>
+                <div id="copiloto-latest-response-bubble" class="bg-slate-900 border border-slate-800 text-slate-200 p-3 rounded-2xl rounded-tl-none text-xs max-w-[85%] leading-relaxed shadow-sm flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></span>
+                    <span class="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
+                    <span class="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce" style="animation-delay: 0.3s"></span>
+                </div>
+            </div>`;
+
+            container.scrollTop = container.scrollHeight;
+
+            // Limpiar input de inmediato para que el usuario pueda escribir la siguiente consulta
+            setTimeout(function() {
+                input.value = '';
+            }, 10);
+        }
+
+        function escapeHtml(text) {
+            var map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+
+        // Registrar evento HTMX para capturar respuesta del Copiloto
+        document.body.addEventListener('htmx:afterOnLoad', function(evt) {
+            if (evt.detail.target.id === 'copiloto-latest-response') {
+                var responseHtml = evt.detail.xhr.responseText;
+                
+                // Remover ID temporal para evitar colisiones
+                evt.detail.target.removeAttribute('id');
+                
+                // Extraer el texto real de la respuesta del div de burbuja .bg-slate-900 para el historial
+                var tempDiv = document.createElement("div");
+                tempDiv.innerHTML = responseHtml;
+                var bubbleDiv = tempDiv.querySelector('.bg-slate-900');
+                var modelText = bubbleDiv ? bubbleDiv.innerHTML.trim() : responseHtml;
+                
+                // Guardar en historial en memoria
+                copilotoHistory.push({role: 'user', text: lastPreguntaSent});
+                copilotoHistory.push({role: 'model', text: modelText});
+                
+                // Limitar historial a últimos 10 turnos (20 mensajes)
+                if (copilotoHistory.length > 20) {
+                    copilotoHistory = copilotoHistory.slice(copilotoHistory.length - 20);
+                }
+                
+                // Guardar en sessionStorage
+                sessionStorage.setItem('copiloto_history', JSON.stringify(copilotoHistory));
+                
+                // Sincronizar input oculto
+                var histInput = document.getElementById('copiloto-historial-input');
+                if (histInput) histInput.value = JSON.stringify(copilotoHistory);
+                
+                // Reactivar controles
+                copilotoIsLoading = false;
+                var input = document.getElementById('copiloto-widget-input');
+                var submitBtn = document.getElementById('copiloto-submit-btn');
+                if (submitBtn) submitBtn.disabled = false;
+                if (input) {
+                    input.focus();
+                }
+                
+                // Iniciar efecto de máquina de escribir en la burbuja recién agregada
+                var container = document.getElementById('copiloto-mensajes-container');
+                var lastBubble = container ? container.lastElementChild : null;
+                var textBubble = lastBubble ? lastBubble.querySelector('.bg-slate-900') : null;
+                if (textBubble) {
+                    var finalHtml = textBubble.innerHTML;
+                    typeWriterHTML(textBubble, finalHtml);
+                } else {
+                    if (container) container.scrollTop = container.scrollHeight;
+                }
+            }
+        });
+
+
+        // ============================================================
+        // LÓGICA DEL CHAT GENERAL Y PRIVADO
+        // ============================================================
+        var chatIsOpen = false;
+        var chatUnreadCount = 0;
+        var activeChatUserId = null;
+        var privateChatPollInterval = null;
+        var activeTab = 'general'; // 'general' o 'privado'
+
+        function toggleChatWidget() {
+            if (chatIsOpen) {
+                closeChatWidget();
+            } else {
+                openChatWidget();
+            }
+        }
+
+        function openChatWidget() {
+            chatIsOpen = true;
+            // Cerrar el Copiloto si está abierto para evitar solapamientos
+            if (copilotoIsOpen) {
+                closeCopilotoWidget();
+            }
+            
+            var panel = document.getElementById('chat-widget-panel');
+            var iconOpen = document.getElementById('chat-icon-open');
+            var iconClose = document.getElementById('chat-icon-close');
+            
+            if (panel) {
+                panel.classList.remove('chat-hidden');
+                panel.classList.add('chat-visible');
+            }
+            if (iconOpen) iconOpen.classList.add('hidden');
+            if (iconClose) iconClose.classList.remove('hidden');
+            
+            // Reset unread badge client-side
+            clearUnreadBadge();
+            
+            // Mark general chat as read and open the active tab
+            fetch('/api/chat/mark-read', {method: 'POST'}).catch(function(){});
+            switchChatTab(activeTab);
+        }
+
+        function closeChatWidget() {
+            chatIsOpen = false;
+            stopPrivateChatPolling();
+            var panel = document.getElementById('chat-widget-panel');
+            var iconOpen = document.getElementById('chat-icon-open');
+            var iconClose = document.getElementById('chat-icon-close');
+            
+            if (panel) {
+                panel.classList.remove('chat-visible');
+                panel.classList.add('chat-hidden');
+            }
+            if (iconOpen) iconOpen.classList.remove('hidden');
+            if (iconClose) iconClose.classList.add('hidden');
+        }
+
+        function clearChatInput() {
+            setTimeout(function() {
+                var el = document.getElementById('chat-widget-input');
+                if (el) el.value = '';
+            }, 50);
+        }
+
+        function clearUnreadBadge() {
+            chatUnreadCount = 0;
+            var badge = document.getElementById('chat-unread-badge');
+            var badgeMobile = document.getElementById('chat-unread-badge-mobile');
+            if (badge) {
+                badge.classList.add('hidden');
+                badge.textContent = '';
+            }
+            if (badgeMobile) {
+                badgeMobile.classList.add('hidden');
+                badgeMobile.textContent = '';
+            }
+        }
+
+        function setUnreadBadge(count) {
+            if (chatIsOpen) return; // Si está abierto no mostramos badge
+            chatUnreadCount = count;
+            var badge = document.getElementById('chat-unread-badge');
+            var badgeMobile = document.getElementById('chat-unread-badge-mobile');
+            var text = count > 99 ? '99+' : count;
+            
+            if (count > 0) {
+                if (badge) {
+                    badge.textContent = text;
+                    badge.classList.remove('hidden');
+                }
+                if (badgeMobile) {
+                    badgeMobile.textContent = text;
+                    badgeMobile.classList.remove('hidden');
+                    badgeMobile.style.display = 'flex';
+                }
+            } else {
+                if (badge) badge.classList.add('hidden');
+                if (badgeMobile) badgeMobile.classList.add('hidden');
+            }
+        }
+
+        function switchChatTab(tab) {
+            activeTab = tab;
+            var tabGen = document.getElementById('tab-btn-general');
+            var tabPriv = document.getElementById('tab-btn-privado');
+            var viewGen = document.getElementById('chat-general-view');
+            var viewPrivList = document.getElementById('chat-privado-list-view');
+            var viewPrivChat = document.getElementById('chat-privado-chat-view');
+
+            if (tab === 'general') {
+                // Style tabs
+                tabGen.className = "flex-1 py-2 px-3 text-center font-bold border-b-2 border-sky-600 text-sky-600 focus:outline-none";
+                tabPriv.className = "flex-1 py-2 px-3 text-center font-semibold text-slate-500 hover:text-slate-700 hover:bg-slate-100/50 border-b-2 border-transparent focus:outline-none flex items-center justify-center gap-1.5";
+                
+                // Show/hide views
+                viewGen.classList.remove('hidden');
+                viewPrivList.classList.add('hidden');
+                viewPrivChat.classList.add('hidden');
+                
+                stopPrivateChatPolling();
+                
+                // Restore headers
+                document.getElementById('chat-panel-title').textContent = "Chat Coordinación";
+                document.getElementById('chat-panel-subtitle').textContent = "Comunicación Operadores";
+                
+                // Trigger general chat load
+                htmx.trigger(document.body, 'chatOpened');
+                
+                // Focus on general input
+                var input = document.getElementById('chat-widget-input');
+                if (input) setTimeout(function() { input.focus(); }, 150);
+            } else {
+                // Style tabs
+                tabGen.className = "flex-1 py-2 px-3 text-center font-semibold text-slate-500 hover:text-slate-700 hover:bg-slate-100/50 border-b-2 border-transparent focus:outline-none";
+                tabPriv.className = "flex-1 py-2 px-3 text-center font-bold border-b-2 border-sky-600 text-sky-600 focus:outline-none flex items-center justify-center gap-1.5";
+                
+                // Show/hide views
+                viewGen.classList.add('hidden');
+                
+                if (activeChatUserId) {
+                    viewPrivChat.classList.remove('hidden');
+                    viewPrivList.classList.add('hidden');
+                    
+                    document.getElementById('chat-panel-title').textContent = "Chat Privado";
+                    document.getElementById('chat-panel-subtitle').textContent = "Mensaje Directo";
+                    
+                    startPrivateChatPolling(activeChatUserId);
+                    
+                    var input = document.getElementById('chat-privado-input');
+                    if (input) setTimeout(function() { input.focus(); }, 150);
+                } else {
+                    viewPrivList.classList.remove('hidden');
+                    viewPrivChat.classList.add('hidden');
+                    
+                    document.getElementById('chat-panel-title').textContent = "Contactos";
+                    document.getElementById('chat-panel-subtitle').textContent = "Seleccione un Operador";
+                    
+                    // Trigger user list loading
+                    htmx.trigger(document.body, 'loadPrivateUsers');
+                }
+            }
+        }
+
+        function openPrivateConversation(userId, userName, userArea) {
+            activeChatUserId = userId;
+            
+            // Set header info
+            document.getElementById('active-chat-user-name').textContent = userName;
+            document.getElementById('active-chat-user-area').textContent = userArea;
+            document.getElementById('chat-panel-title').textContent = "Chat Privado";
+            document.getElementById('chat-panel-subtitle').textContent = "Mensaje Directo";
+            
+            // Set form post URL
+            var form = document.getElementById('chat-privado-form');
+            form.setAttribute('hx-post', '/api/chat/privado/' + userId);
+            // Process the form so HTMX registers the new attribute
+            htmx.process(form);
+            
+            // Switch views
+            document.getElementById('chat-privado-list-view').classList.add('hidden');
+            document.getElementById('chat-privado-chat-view').classList.remove('hidden');
+            
+            // Hide navigation tabs when chatting privately
+            document.getElementById('chat-navigation-tabs').classList.add('hidden');
+            
+            // Fetch messages for the first time
+            loadPrivateMessages(userId);
+            
+            // Start polling
+            startPrivateChatPolling(userId);
+            
+            // Focus on private input
+            var input = document.getElementById('chat-privado-input');
+            if (input) setTimeout(function() { input.focus(); }, 150);
+        }
+
+        function goBackToPrivateUsersList() {
+            activeChatUserId = null;
+            stopPrivateChatPolling();
+            
+            document.getElementById('chat-panel-title').textContent = "Contactos";
+            document.getElementById('chat-panel-subtitle').textContent = "Seleccione un Operador";
+            
+            // Show tabs again
+            document.getElementById('chat-navigation-tabs').classList.remove('hidden');
+            
+            document.getElementById('chat-privado-chat-view').classList.add('hidden');
+            document.getElementById('chat-privado-list-view').classList.remove('hidden');
+            
+            // Refresh users list and trigger a fast unread count check
+            htmx.trigger(document.body, 'loadPrivateUsers');
+            fetch('/api/chat/unread-count-json')
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    var privateBadge = document.getElementById('chat-private-total-badge');
+                    if (privateBadge) {
+                        var pCount = data.private_count || 0;
+                        if (pCount > 0) {
+                            privateBadge.textContent = pCount > 99 ? '99+' : pCount;
+                            privateBadge.classList.remove('hidden');
+                        } else {
+                            privateBadge.classList.add('hidden');
+                            privateBadge.textContent = '';
+                        }
+                    }
+                }).catch(function() {});
+        }
+
+        function loadPrivateMessages(userId) {
+            var container = document.getElementById('chat-privado-mensajes-container');
+            if (!container) return;
+            
+            // Call API via htmx ajax
+            htmx.ajax('GET', '/api/chat/privado/' + userId, {target: '#chat-privado-mensajes-container', swap: 'innerHTML'});
+        }
+
+        function startPrivateChatPolling(userId) {
+            stopPrivateChatPolling();
+            privateChatPollInterval = setInterval(function() {
+                loadPrivateMessages(userId);
+            }, 6000); // Poll every 6s when inside a chat
+        }
+
+        function stopPrivateChatPolling() {
+            if (privateChatPollInterval) {
+                clearInterval(privateChatPollInterval);
+                privateChatPollInterval = null;
+            }
+        }
+
+        function clearPrivateChatInput() {
+            setTimeout(function() {
+                var el = document.getElementById('chat-privado-input');
+                if (el) el.value = '';
+            }, 50);
+        }
+
+        // Polling de mensajes no leídos cada 10 segundos
+        (function pollUnread() {
+            setInterval(function() {
+                fetch('/api/chat/unread-count-json')
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        // El badge general flotante solo se muestra si el chat está CERRADO
+                        if (!chatIsOpen) {
+                            setUnreadBadge(data.count || 0);
+                        } else {
+                            clearUnreadBadge();
+                        }
+                        
+                        // El badge interno de la pestaña "Directo" se actualiza siempre
+                        var privateBadge = document.getElementById('chat-private-total-badge');
+                        if (privateBadge) {
+                            var pCount = data.private_count || 0;
+                            if (pCount > 0) {
+                                privateBadge.textContent = pCount > 99 ? '99+' : pCount;
+                                privateBadge.classList.remove('hidden');
+                            } else {
+                                privateBadge.classList.add('hidden');
+                                privateBadge.textContent = '';
+                            }
+                        }
+                    })
+                    .catch(function() {});
+            }, 10000);
+        })();
+
+        // Primera consulta al cargar
+        document.addEventListener('DOMContentLoaded', function() {
+            fetch('/api/chat/unread-count-json')
+                .then(function(r) { return r.json(); })
+                .then(function(data) { 
+                    setUnreadBadge(data.count || 0); 
+                    
+                    var privateBadge = document.getElementById('chat-private-total-badge');
+                    if (privateBadge) {
+                        var pCount = data.private_count || 0;
+                        if (pCount > 0) {
+                            privateBadge.textContent = pCount > 99 ? '99+' : pCount;
+                            privateBadge.classList.remove('hidden');
+                        } else {
+                            privateBadge.classList.add('hidden');
+                            privateBadge.textContent = '';
+                        }
+                    }
+                })
+                .catch(function() {});
+        });
+    </script>
+    {{ end }}
+
+    <!-- Slide-over Drawer Menu for Mobile -->
+    <div id="mobile-drawer" class="fixed inset-0 z-[100] hidden" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+        <!-- Backdrop with blur effect -->
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onclick="toggleMobileMenu()"></div>
+
+        <!-- Content Container -->
+        <div class="fixed inset-y-0 right-0 max-w-xs w-full bg-slate-900 text-white shadow-2xl flex flex-col z-[110] transform translate-x-full transition-transform duration-300 ease-in-out" id="mobile-drawer-content">
+            <!-- Header -->
+            <div class="flex items-center justify-between h-16 px-4 bg-slate-950 border-b border-slate-800">
+                <span class="text-sm font-black tracking-wider text-sky-400">Navegación</span>
+                <button onclick="toggleMobileMenu()" class="p-1.5 rounded text-slate-300 hover:text-white focus:outline-none">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Scrollable links -->
+            <div class="flex-1 overflow-y-auto px-4 py-6 space-y-3">
+
+
+                <!-- 1. Enlaces específicos de la sección actual (.Area) -->
+                {{ if eq .Area "asistencia" }}
+                    <div class="text-[10px] font-bold text-sky-400 uppercase tracking-wider px-4 mb-2">Asistencia Directa</div>
+                    <a href="/asistencia/inicio" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Buscador / Panel</a>
+                    <a href="/asistencia/personas/nuevo" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Nuevo Beneficiario</a>
+                    <a href="/asistencia/inventario" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Inventario y Stock</a>
+                    <a href="/asistencia/turnos" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Gestión de Turnos</a>
+                    <a href="/asistencia/notificaciones" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Notificaciones y Correos</a>
+                    <a href="/asistencia/informes" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Tablero Informes</a>
+                    <a href="/asistencia/carga-foto" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Carga por Foto (OCR)</a>
+                    <a href="/asistencia/subsidios" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Subsidios y Vales</a>
+                    <a href="/asistencia/auditoria" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Auditoría de Datos</a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 border-t border-slate-800/40 pt-2 mt-1">Grupos Familiares</a>
+
+                {{ else if eq .Area "genero" }}
+                    <div class="text-[10px] font-bold text-rose-400 uppercase tracking-wider px-4 mb-2">Área Género</div>
+                    <a href="/genero/inicio" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Fichas de Entrevistas</a>
+                    <a href="/asistencia/personas/nuevo?area=genero" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Registrar Persona</a>
+                    <a href="/tecnico/informes?area=genero" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Historial de Informes</a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 border-t border-slate-800/40 pt-2 mt-1">Grupos Familiares</a>
+
+                {{ else if eq .Area "ninez" }}
+                    <div class="text-[10px] font-bold text-violet-400 uppercase tracking-wider px-4 mb-2">Área Niñez</div>
+                    <a href="/ninez/inicio" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Gabinete Interdisciplinario</a>
+                    <a href="/asistencia/personas/nuevo?area=ninez" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Registrar Persona</a>
+                    <a href="/tecnico/informes?area=ninez" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Historial de Informes</a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 border-t border-slate-800/40 pt-2 mt-1">Grupos Familiares</a>
+
+                {{ else if eq .Area "discapacidad" }}
+                    <div class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider px-4 mb-2">Área Discapacidad</div>
+                    <a href="/discapacidad/inicio" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Panel Principal</a>
+                    <a href="/asistencia/personas/nuevo?area=discapacidad" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Registrar Persona</a>
+                    <a href="/tecnico/informes?area=discapacidad" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Historial de Informes</a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 border-t border-slate-800/40 pt-2 mt-1">Grupos Familiares</a>
+
+                {{ else if eq .Area "especial" }}
+                    <div class="text-[10px] font-bold text-indigo-400 uppercase tracking-wider px-4 mb-2">Casos Especiales</div>
+                    <a href="/especial/inicio" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Registro de Casos</a>
+                    <a href="/asistencia/personas/nuevo?area=especial" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Registrar Persona</a>
+                    <a href="/tecnico/informes?area=especial" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Historial de Informes</a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 border-t border-slate-800/40 pt-2 mt-1">Grupos Familiares</a>
+
+                {{ else if eq .Area "grupos-familiares" }}
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-4 mb-2">Grupos Familiares</div>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Buscador de Grupos</a>
+                    {{ if .ReturnURL }}
+                        <a href="{{ .ReturnURL }}" class="flex items-center px-4 py-2.5 text-sm font-bold rounded-lg text-emerald-400 hover:bg-white/5 border-t border-slate-800/60 mt-2">{{ .ReturnLabel }}</a>
+                    {{ else }}
+                        <a href="/selector" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 border-t border-slate-800/60 mt-2">Volver al Selector</a>
+                    {{ end }}
+
+                {{ else if eq .Area "admin" }}
+                    <div class="text-[10px] font-bold text-amber-400 uppercase tracking-wider px-4 mb-2">Administración</div>
+                    <a href="/admin/usuarios" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">Gestión de Operadores</a>
+                    <a href="/admin/oficinas" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 border-t border-slate-800/40 pt-2 mt-1">Administrar Oficinas</a>
+                    <a href="/mi-perfil" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 border-t border-slate-800/40 pt-2 mt-1">Mi Perfil</a>
+                    <a href="/grupos-familiares/buscar" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 border-t border-slate-800/40 pt-2 mt-1">Grupos Familiares</a>
+                {{ end }}
+
+                <!-- 2. Sección común: Accesos Rápidos a todas las áreas (siempre visible para cambiar de área) -->
+                {{ if or .User.EsAdmin (.User.TieneArea "GENERO") (.User.TieneArea "NINEZ") (.User.TieneArea "DISCAPACIDAD") (.User.TieneArea "ASISTENCIA") (.User.TieneArea "ESPECIAL") }}
+                <div class="mt-4 pt-4 border-t border-slate-800/60 space-y-1">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block px-4 mb-2">Accesos Rápidos</div>
+                    
+                    {{ if or .User.EsAdmin (.User.TieneArea "GENERO") }}
+                    <a href="/genero/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-lg text-slate-300 hover:bg-white/5 transition-colors">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 mr-3"></span>
+                        Área Género
+                    </a>
+                    {{ end }}
+                    
+                    {{ if or .User.EsAdmin (.User.TieneArea "NINEZ") }}
+                    <a href="/ninez/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-lg text-slate-300 hover:bg-white/5 transition-colors">
+                        <span class="w-2 h-2 rounded-full bg-violet-500 mr-3"></span>
+                        Área Niñez
+                    </a>
+                    {{ end }}
+                    
+                    {{ if or .User.EsAdmin (.User.TieneArea "DISCAPACIDAD") }}
+                    <a href="/discapacidad/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-lg text-slate-300 hover:bg-white/5 transition-colors">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 mr-3"></span>
+                        Área Discapacidad
+                    </a>
+                    {{ end }}
+                    
+                    {{ if or .User.EsAdmin (.User.TieneArea "ASISTENCIA") }}
+                    <a href="/asistencia/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-lg text-slate-300 hover:bg-white/5 transition-colors font-bold text-sky-300">
+                        <span class="w-2 h-2 rounded-full bg-sky-500 mr-3"></span>
+                        Asistencia Directa
+                    </a>
+                    {{ end }}
+                    
+                    {{ if or .User.EsAdmin (.User.TieneArea "ESPECIAL") }}
+                    <a href="/especial/inicio" class="flex items-center px-4 py-2 text-xs font-medium rounded-lg text-slate-300 hover:bg-white/5 transition-colors">
+                        <span class="w-2 h-2 rounded-full bg-slate-500 mr-3"></span>
+                        Casos Especiales
+                    </a>
+                    {{ end }}
+
+                    {{ if .User.EsAdmin }}
+                    <a href="/admin/usuarios" class="flex items-center px-4 py-2 text-xs font-medium rounded-lg text-slate-300 hover:bg-white/5 transition-colors font-bold text-amber-400 border-t border-slate-800/40 mt-1 pt-1">
+                        <span class="w-2 h-2 rounded-full bg-amber-500 mr-3"></span>
+                        Administración
+                    </a>
+                    {{ end }}
+                </div>
+                {{ end }}
+
+                <!-- Opciones accesibles para Carmen en la Barra Lateral Mobile (Chat, Copiloto, OCR) -->
+                {{ if and .User (eq .User.Username "carmen") }}
+                <div class="mt-4 pt-4 border-t border-slate-800/60 space-y-2">
+                    <div class="text-[10px] font-bold text-sky-400 uppercase tracking-widest block px-4 mb-1">Herramientas</div>
+                    
+                    {{ if eq .Area "asistencia" }}
+                    <a href="/asistencia/carga-foto" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5">
+                        <svg class="mr-3 h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        Carga por Foto (OCR)
+                    </a>
+                    {{ end }}
+
+                    <button onclick="toggleMobileMenu(); toggleChatWidget();" class="w-full flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 text-left">
+                        <svg class="mr-3 h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                        </svg>
+                        Abrir Chat
+                    </button>
+
+                    <button onclick="toggleMobileMenu(); toggleCopilotoWidget();" class="w-full flex items-center px-4 py-2.5 text-sm font-medium rounded-lg text-slate-200 hover:bg-white/5 text-left">
+                        <svg class="mr-3 h-5 w-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                        </svg>
+                        Abrir Copiloto IA
+                    </button>
+                </div>
+                {{ end }}
+
+                <a href="/mi-perfil" class="flex items-center px-4 py-3 text-sm font-extrabold rounded-xl text-sky-400 hover:bg-sky-950/20 transition-colors border border-sky-900/30 mb-2 mt-4">
+                    <svg class="mr-3 h-5 w-5 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    Mi Perfil
+                </a>
+                <div class="border-t border-slate-800/60 my-4"></div>
+                <a href="/logout" onclick="sessionStorage.removeItem('copiloto_history');" class="flex items-center px-4 py-3 text-sm font-extrabold rounded-xl text-red-400 hover:bg-red-950/20 transition-colors border border-red-900/30">
+                    <svg class="mr-3 h-5 w-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                    Cerrar Sesión
+                </a>
+            </div>
+
+            <!-- Footer -->
+            <div class="p-4 border-t border-slate-800 bg-slate-950 text-center text-xs text-sky-200">
+                Comuna de Fighiera &copy; 2026
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleMobileMenu() {
+            const drawer = document.getElementById('mobile-drawer');
+            const content = document.getElementById('mobile-drawer-content');
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                setTimeout(() => {
+                    content.classList.remove('translate-x-full');
+                    content.classList.add('translate-x-0');
+                }, 50);
+            } else {
+                content.classList.remove('translate-x-0');
+                content.classList.add('translate-x-full');
+                setTimeout(() => {
+                    drawer.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<div class="max-w-6xl mx-auto space-y-6 px-4">
+
+    <!-- Header Section -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900">Tablero {{if .AreaLabel}}de Informes - {{.AreaLabel}}{{else}}General de Informes de Entrevistas{{end}}</h3>
+            <p class="text-sm text-slate-500">{{if .AreaLabel}}Historial de intervenciones correspondientes al {{.AreaLabel}}.{{else}}Historial centralizado de intervenciones de Género, Niñez, Discapacidad y Especiales.{{end}}</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="window.print()"
+                    class="inline-flex items-center px-4 py-3 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 bg-white hover:bg-slate-50 shadow-sm transition-all">
+                <svg class="mr-1.5 h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                Imprimir Pantalla
+            </button>
+        </div>
+    </div>
+
+    <!-- Buscador Central -->
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+            <input type="text" name="buscar" 
+                   value="{{.Buscar}}"
+                   id="buscador-informes"
+                   hx-get="/tecnico/informes{{if .CurrentArea}}?area={{.CurrentArea}}{{end}}" 
+                   hx-trigger="keyup[target.value.length >= 3] delay:400ms, search, change"
+                   hx-target="#informes-container"
+                   hx-indicator="#buscando-spinner"
+                   placeholder="Buscar informes por DNI, Beneficiario, Profesional o contenido..." 
+                   class="block w-full pl-10 pr-3 py-4 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-base sm:text-lg shadow-sm">
+        </div>
+
+        <!-- Spinner indicador de búsqueda de HTMX -->
+        <div id="buscando-spinner" class="htmx-indicator flex items-center justify-center mt-3 text-sm text-primary-650 space-x-2">
+            <svg class="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Filtrando informes...</span>
+        </div>
+    </div>
+
+    <!-- Barra de control de la lista agrupada -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p class="text-xs font-semibold text-slate-500">
+            Listado agrupado por ciudadano{{if .TotalInformes}} · {{.TotalInformes}} informe{{if ne .TotalInformes 1}}s{{end}} en total{{end}}
+        </p>
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="expandirTodo()"
+                    class="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-sm transition-all">
+                <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+                Expandir Todo
+            </button>
+            <button type="button" onclick="colapsarTodo()"
+                    class="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-sm transition-all">
+                <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                </svg>
+                Colapsar Todo
+            </button>
+        </div>
+    </div>
+
+    <!-- Lista de Informes Agrupados por Ciudadano -->
+    <div id="informes-container" class="space-y-3">
+        {{template "partials/informes_tecnicos_rows" .}}
+    </div>
+
+</div>
+
+<script>
+    // Abre el informe para impresión declarando la finalidad de la extracción (Ley 25.326).
+    // Definida en la página padre para sobrevivir a los swaps de HTMX del tbody.
+    window.imprimirInforme = function(area, id, btn) {
+        var cont = btn.closest('[data-print-group]');
+        var destino = 'interna';
+        if (cont) {
+            var sel = cont.querySelector('.destino-select');
+            if (sel) destino = sel.value;
+        }
+        window.open('/tecnico/informes/imprimir/' + area + '/' + id + '?destino=' + encodeURIComponent(destino), '_blank');
+    };
+
+    // Acordeón de ciudadanos. Definidas en la página padre para sobrevivir a los
+    // swaps de HTMX del contenedor de resultados.
+    window.togglePersona = function(btn) {
+        var card = btn.closest('.persona-card');
+        if (!card) return;
+        var body = card.querySelector('.persona-body');
+        var chev = btn.querySelector('.persona-chevron');
+        if (body) body.classList.toggle('hidden');
+        if (chev) chev.classList.toggle('rotate-180');
+    };
+
+    window.expandirTodo = function() {
+        document.querySelectorAll('#informes-container .persona-body').forEach(function(b){ b.classList.remove('hidden'); });
+        document.querySelectorAll('#informes-container .persona-chevron').forEach(function(c){ c.classList.add('rotate-180'); });
+    };
+
+    window.colapsarTodo = function() {
+        document.querySelectorAll('#informes-container .persona-body').forEach(function(b){ b.classList.add('hidden'); });
+        document.querySelectorAll('#informes-container .persona-chevron').forEach(function(c){ c.classList.remove('rotate-180'); });
+    };
+</script>

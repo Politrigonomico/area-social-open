@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Operador - Área Social</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .bg-grid {
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000' fill-opacity='0.03'%3E%3Cpath d='M0 0h40v1H0zM0 0h1v40H0z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        @keyframes fadeUp {
+            from { opacity:0; transform: translateY(16px); }
+            to   { opacity:1; transform: translateY(0); }
+        }
+        .card-enter { animation: fadeUp .35s ease both; }
+        .input-base { outline: none; transition: all .15s; }
+        .input-base:focus { box-shadow: 0 0 0 2px #0284c7; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-slate-50">
+    <div class="fixed inset-0 pointer-events-none bg-grid"></div>
+
+    <div class="max-w-2xl w-full mx-auto space-y-6 relative card-enter">
+        
+        <div class="text-center mb-8 flex flex-col items-center">
+            <img src="/logos/Logo_Sin_Fondo.png" alt="Logo Comuna de Fighiera" class="h-20 w-auto object-contain mb-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200 bg-white/80 text-slate-500 text-[10px] font-bold tracking-widest uppercase shadow-sm">
+                SOLICITUD DE ALTA DE OPERADOR
+            </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-3xl shadow-xl overflow-hidden border-t-4 border-t-sky-600">
+            <div class="p-8" id="register-box">
+                {{ template "partials/registro_box" . }}
+            </div>
+            
+            <div class="bg-slate-50 border-t border-slate-100 px-8 py-4 flex items-center justify-between">
+                <a href="/login" class="text-[10px] text-sky-600 hover:text-sky-700 font-bold uppercase tracking-widest transition-colors flex items-center gap-1.5 group">
+                    <svg class="h-3 w-3 group-hover:-translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 15l-3-3m0 0l3-3m-3 3h8" />
+                    </svg>
+                    Volver al Login
+                </a>
+                <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">P.I.G.S. 2026</span>
+            </div>
+        </div>
+
+        <div class="text-center text-[10px] text-slate-400 font-bold tracking-widest uppercase">
+            Comuna de Fighiera &copy; 2026
+        </div>
+    </div>
+    <script>
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('password');
+            const eyeVisible = document.getElementById('eye-icon-visible');
+            const eyeHidden = document.getElementById('eye-icon-hidden');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeVisible.classList.remove('hidden');
+                eyeHidden.classList.add('hidden');
+            } else {
+                passwordInput.type = 'password';
+                eyeVisible.classList.add('hidden');
+                eyeHidden.classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>

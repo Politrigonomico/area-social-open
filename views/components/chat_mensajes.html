@@ -1,0 +1,25 @@
+<div class="p-3 space-y-2.5" id="chat-scroller">
+    {{range .Mensajes}}
+    <div class="flex flex-col space-y-1 p-2.5 border rounded-lg {{.StyleBubbleBg}} {{.StyleBorder}} shadow-sm" id="chat-msg-{{.ID}}">
+        <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1.5 min-w-0">
+                {{if .IsSystem}}
+                <span class="flex-shrink-0 px-1.5 py-0.5 text-[8px] font-black rounded-full uppercase tracking-wider {{.StyleBadgeBg}} {{.StyleBadgeText}}">
+                    {{.AreaLabel}}
+                </span>
+                {{end}}
+                <span class="text-[11px] font-bold text-slate-800 truncate">{{.Remitente}}</span>
+            </div>
+            <span class="flex-shrink-0 text-[9px] text-slate-400 font-mono">{{.Fecha}}</span>
+        </div>
+        <div class="text-xs text-slate-700 leading-relaxed pl-0.5">
+            {{.Mensaje}}
+        </div>
+    </div>
+    {{else}}
+    <div class="text-center py-8 text-slate-400 italic text-xs">
+        Sin mensajes aún. ¡Inicie la conversación!
+    </div>
+    {{end}}
+    <div id="chat-bottom-anchor"></div>
+</div>

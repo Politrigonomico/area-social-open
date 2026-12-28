@@ -1,0 +1,121 @@
+<table class="min-w-full divide-y divide-slate-200 text-xs">
+    <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
+        <tr>
+            <th class="px-5 py-3.5 text-left">Fecha y Hora</th>
+            <th class="px-5 py-3.5 text-left">Beneficiario</th>
+            <th class="px-5 py-3.5 text-left">Área Destino</th>
+            <th class="px-5 py-3.5 text-left">Motivo / Situación</th>
+            <th class="px-5 py-3.5 text-left">Emisor</th>
+            <th class="px-5 py-3.5 text-center">Estado</th>
+            <th class="px-5 py-3.5 text-center">Acciones</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 bg-white text-slate-700 font-semibold">
+        {{range .Turnos}}
+        <tr id="turno-row-{{.ID}}" class="hover:bg-slate-50/50 transition-colors">
+            <td class="px-5 py-4 whitespace-nowrap font-mono text-slate-500">{{.FechaHora}}</td>
+            <td class="px-5 py-4">
+                <div class="font-extrabold text-slate-900 leading-tight">{{.NombreBeneficiario}}</div>
+                <div class="text-[10px] text-slate-400 font-mono mt-0.5">DNI: {{.DniBeneficiario}}</div>
+            </td>
+            <td class="px-5 py-4 whitespace-nowrap">
+                <span class="px-2.5 py-1 rounded text-[10px] font-black uppercase tracking-wider 
+                    {{if eq .AreaDestino "GENERO"}}bg-rose-50 text-rose-700 border border-rose-200
+                    {{else if eq .AreaDestino "NINEZ"}}bg-violet-50 text-violet-700 border border-violet-200
+                    {{else if eq .AreaDestino "DISCAPACIDAD"}}bg-emerald-50 text-emerald-700 border border-emerald-200
+                    {{else}}bg-slate-100 text-slate-700 border border-slate-300{{end}}">
+                    {{.AreaDestino}}
+                </span>
+            </td>
+            <td class="px-5 py-4 font-medium text-slate-600 max-w-xs break-words">{{.Motivo}}</td>
+            <td class="px-5 py-4 text-slate-500 whitespace-nowrap">{{.CreadoPor}}</td>
+            <td class="px-5 py-4 text-center whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold shadow-sm
+                    {{if eq .Estado "PENDIENTE"}}bg-amber-100 text-amber-800 border border-amber-200
+                    {{else}}bg-green-100 text-green-800 border border-green-200{{end}}">
+                    {{.Estado}}
+                </span>
+            </td>
+            <!-- Acciones -->
+            <td class="px-5 py-4 text-center whitespace-nowrap align-middle">
+                <div class="flex items-center justify-center gap-2">
+                    
+                    <!-- Notificaciones -->
+                    {{if .WhatsappURL}}
+                    <a href="{{.WhatsappURL}}" target="_blank"
+                       class="p-1.5 bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors border border-emerald-200"
+                       title="Enviar WhatsApp">
+                        <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.035-3.302c1.7.101 3.29.569 4.7.572 5.405 0 9.803-4.381 9.806-9.761.002-2.605-1.002-5.054-2.829-6.884C15.94 2.793 13.493 1.79 10.895 1.79 5.486 1.79 1.09 6.171 1.086 11.55c-.001 2.03.529 4.01 1.536 5.75L1.584 21l3.907-1.025c1.617.879 3.42 1.346 5.343 1.346l-.742-.023z"/>
+                        </svg>
+                    </a>
+                    {{else}}
+                    <span class="p-1.5 bg-slate-50 text-slate-300 rounded-lg border border-slate-100 cursor-not-allowed" title="Sin teléfono">
+                        <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.035-3.302c1.7.101 3.29.569 4.7.572 5.405 0 9.803-4.381 9.806-9.761.002-2.605-1.002-5.054-2.829-6.884C15.94 2.793 13.493 1.79 10.895 1.79 5.486 1.79 1.09 6.171 1.086 11.55c-.001 2.03.529 4.01 1.536 5.75L1.584 21l3.907-1.025c1.617.879 3.42 1.346 5.343 1.346l-.742-.023z"/>
+                        </svg>
+                    </span>
+                    {{end}}
+
+                    {{if .Email}}
+                    <button hx-post="/api/turnos/{{.ID}}/notificar/email"
+                            hx-target="this"
+                            hx-swap="outerHTML"
+                            class="p-1.5 bg-sky-50 text-sky-700 rounded-lg hover:bg-sky-100 transition-colors border border-sky-200"
+                            title="Enviar Correo">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                        </svg>
+                    </button>
+                    {{else}}
+                    <span class="p-1.5 bg-slate-50 text-slate-300 rounded-lg border border-slate-100 cursor-not-allowed" title="Sin email">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                        </svg>
+                    </span>
+                    {{end}}
+
+                    <a href="/api/turnos/{{.ID}}/comprobante" target="_blank"
+                       class="p-1.5 bg-slate-50 text-slate-700 rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
+                       title="Imprimir Comprobante">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                        </svg>
+                    </a>
+
+                    <div class="h-4 w-px bg-slate-200 mx-1"></div>
+
+                    <!-- Editar / Eliminar -->
+                    <button hx-get="/api/turnos/{{.ID}}/editar"
+                            hx-target="#turno-row-{{.ID}}"
+                            hx-swap="outerHTML"
+                            class="p-1.5 bg-slate-50 text-slate-600 rounded-lg hover:bg-slate-200 hover:text-slate-900 transition-colors border border-slate-200"
+                            title="Editar Turno">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                    </button>
+
+                    <button hx-delete="/api/turnos/{{.ID}}"
+                            hx-confirm="¿Está seguro de que desea eliminar este turno?"
+                            hx-target="#historial-turnos-container"
+                            hx-swap="innerHTML"
+                            class="p-1.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 hover:text-red-700 transition-colors border border-red-200"
+                            title="Eliminar Turno">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                    </button>
+                    
+                </div>
+            </td>
+        </tr>
+        {{else}}
+        <tr>
+            <td colspan="7" class="text-center py-10 text-slate-400 italic bg-slate-50/50">
+                No hay turnos o derivaciones registradas en el historial.
+            </td>
+        </tr>
+        {{end}}
+    </tbody>
+</table>

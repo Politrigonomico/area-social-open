@@ -1,0 +1,396 @@
+<div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
+    
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4">
+        <div>
+            <h4 class="text-md font-bold text-slate-900 flex items-center">
+                <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                Planilla Procesada - Vista Previa de Registros Detectados
+            </h4>
+            <p class="text-xs text-slate-500 mt-1">Revisa los datos leídos por la IA y corrígelos si hay errores tipográficos.</p>
+        </div>
+        <div class="text-xs text-slate-500 font-medium bg-slate-100 px-3 py-1.5 rounded-lg mt-2 sm:mt-0">
+            Registros Encontrados: <span class="font-bold text-slate-800">{{len .Entries}}</span>
+        </div>
+    </div>
+
+    <form hx-post="/api/v1/mercaderia/entregas/lote" 
+          hx-target="#ocr-preview-container" 
+          hx-confirm="¿Confirmar el guardado masivo de todo el lote de entregas históricas?"
+          class="space-y-4">
+        
+        <!-- Hash and file reference for duplicate upload prevention -->
+        <input type="hidden" name="planilla_hash" value="{{.PlanillaHash}}">
+        <input type="hidden" name="planilla_nombre" value="{{.PlanillaNombre}}">
+        
+        <!-- Contenedor responsive para scroll horizontal en móviles -->
+        <div class="overflow-x-auto border border-slate-200 rounded-lg shadow-sm">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
+                    <tr>
+                        <th class="px-4 py-3 text-left">DNI Beneficiario</th>
+                        <th class="px-4 py-3 text-left">Apellido / Nombre</th>
+                        <th class="px-4 py-3 text-left">Insumo / Artículo</th>
+                        <th class="px-4 py-3 text-center" style="width: 80px;">Cant.</th>
+                        <th class="px-4 py-3 text-left">Retirado Por</th>
+                        <th class="px-4 py-3 text-left">Fecha Entrega</th>
+                        <th class="px-4 py-3 text-center">Estado</th>
+                        <th class="px-4 py-3 text-center" style="width: 50px;">Acción</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white text-slate-700">
+                    <!-- Fila de Plantilla Oculta para Carga Manual -->
+                    <tr id="row-template" class="hidden bg-slate-50/70">
+                        <!-- DNI -->
+                        <td class="px-4 py-2 relative">
+                            <input type="text" data-name="persona_dni" value="" oninput="buscarCoincidencia(this)"
+                                   class="w-32 border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary-500 font-mono text-xs">
+                        </td>
+                        <!-- Nombre / Apellido (Editable) -->
+                        <td class="px-4 py-2 relative">
+                            <div class="flex flex-col space-y-1">
+                                <div class="flex space-x-1">
+                                    <input type="text" data-name="persona_apellido" value="" placeholder="Apellido" oninput="buscarCoincidencia(this)"
+                                           class="w-24 border border-slate-300 rounded px-2 py-0.5 focus:outline-none focus:ring-1 focus:ring-primary-500 font-semibold text-xs">
+                                    <input type="text" data-name="persona_nombre" value="" placeholder="Nombre" oninput="buscarCoincidencia(this)"
+                                           class="w-24 border border-slate-300 rounded px-2 py-0.5 focus:outline-none focus:ring-1 focus:ring-primary-500 font-semibold text-xs">
+                                </div>
+                                <div class="text-[10px] text-slate-400 font-medium nombre-display">Se buscará/creará por DNI</div>
+                            </div>
+                        </td>
+                        <!-- Articulo -->
+                        <td class="px-4 py-2">
+                            <select data-name="articulo_id" required
+                                    class="w-full max-w-[220px] border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary-500 text-xs bg-white">
+                                <option value="0" selected class="text-slate-500 font-semibold">
+                                    -- Ignorar (No registrar en Stock) --
+                                </option>
+                                {{range $.Articulos}}
+                                <option value="{{.ID}}">
+                                    {{.Nombre}}
+                                </option>
+                                {{end}}
+                            </select>
+                        </td>
+                        <!-- Cantidad -->
+                        <td class="px-4 py-2 text-center">
+                            <input type="number" data-name="cantidad" value="1" min="1" required
+                                   class="w-16 text-center border border-slate-300 rounded px-1 py-1 focus:outline-none focus:ring-1 focus:ring-primary-500 font-mono text-xs">
+                        </td>
+                        <!-- Retirado Por -->
+                        <td class="px-4 py-2">
+                            <input type="text" data-name="retirado_por" value="Titular"
+                                   class="w-full min-w-[120px] border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary-500 text-xs">
+                        </td>
+                        <!-- Fecha -->
+                        <td class="px-4 py-2">
+                            <input type="text" data-name="fecha" value="{{$.DefaultFecha}}" placeholder="DD/MM/YYYY" required
+                                   class="w-24 border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary-500 font-mono text-xs text-center">
+                        </td>
+                        <!-- Estado -->
+                        <td class="px-4 py-2 text-center">
+                            <span class="status-tag px-2 py-1 rounded text-[10px] font-bold border bg-slate-100 text-slate-500 border-slate-200">
+                                Manual
+                            </span>
+                        </td>
+                        <!-- Acción -->
+                        <td class="px-4 py-2 text-center">
+                            <button type="button" onclick="removeRow(this)" class="p-1 text-slate-400 hover:text-red-500 transition-colors">
+                                <svg class="h-4 w-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+
+                    {{range $index, $entry := .Entries}}
+                    <tr class="hover:bg-slate-50/50">
+                        <!-- DNI (Editable) -->
+                        <td class="px-4 py-2 relative">
+                            <input type="text" name="persona_dni" value="{{$entry.DNI}}" oninput="buscarCoincidencia(this)"
+                                   class="w-32 border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary-500 font-mono text-xs">
+                        </td>
+                        
+                        <!-- Nombre / Apellido (Editable) -->
+                        <td class="px-4 py-2 relative">
+                            <div class="flex flex-col space-y-1">
+                                <div class="flex space-x-1">
+                                    <input type="text" name="persona_apellido" value="{{$entry.Apellido}}" placeholder="Apellido" oninput="buscarCoincidencia(this)"
+                                           class="w-24 border border-slate-300 rounded px-2 py-0.5 focus:outline-none focus:ring-1 focus:ring-primary-500 font-semibold text-xs">
+                                    <input type="text" name="persona_nombre" value="{{$entry.Nombre}}" placeholder="Nombre" oninput="buscarCoincidencia(this)"
+                                           class="w-24 border border-slate-300 rounded px-2 py-0.5 focus:outline-none focus:ring-1 focus:ring-primary-500 font-semibold text-xs">
+                                </div>
+                                <div class="nombre-display">
+                                    {{if $entry.YaRegistrada}}
+                                    <div class="text-[10px] text-rose-600 font-bold">⚠ Entrega ya registrada — se omitirá al guardar</div>
+                                    {{end}}
+                                    {{if $entry.PersonaExiste}}
+                                    <div class="text-[10px] text-green-600 font-medium">✓ Socio Localizado en Padrón</div>
+                                    {{else if $entry.EncontradoEnElectoral}}
+                                    <div class="text-[10px] text-indigo-600 font-semibold">✓ Localizado en Padrón Electoral (Carga Nueva)</div>
+                                    {{else}}
+                                    <div class="text-[10px] text-amber-600 font-semibold">⚠ No figura en padrón (DNI provisorio)</div>
+                                    {{if $entry.Sugerencias}}
+                                    <div class="text-[10px] text-amber-800 font-bold mt-1">¿Es alguno de ellos?</div>
+                                    <select onchange="seleccionarSugerencia(this)" class="mt-0.5 w-full border border-amber-300 rounded px-1 py-0.5 text-[10px] bg-amber-50 text-amber-800 focus:outline-none font-medium">
+                                        <option value="">-- Seleccionar similar --</option>
+                                        {{range $entry.Sugerencias}}
+                                        <option value="{{.DNI}}" data-nombre="{{.Nombre}}" data-apellido="{{.Apellido}}">
+                                            {{.Apellido}}, {{.Nombre}} (DNI: {{.DNI}})
+                                        </option>
+                                        {{end}}
+                                    </select>
+                                    {{end}}
+                                    {{end}}
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Selección de Artículo (Filtro Dinámico) -->
+                        <td class="px-4 py-2">
+                            <select name="articulo_id" required
+                                    class="w-full max-w-[220px] border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary-500 text-xs bg-white">
+                                <option value="0" {{if eq $entry.ArticuloID 0}}selected{{end}} class="text-slate-500 font-semibold">
+                                    -- Ignorar (No registrar en Stock) --
+                                </option>
+                                {{range $.Articulos}}
+                                <option value="{{.ID}}" {{if eq .ID $entry.ArticuloID}}selected{{end}}>
+                                    {{.Nombre}}
+                                </option>
+                                {{end}}
+                            </select>
+                            {{if eq $entry.ArticuloID 0}}
+                            <div class="text-[10px] text-slate-400 font-medium mt-1">Insumo original: <span class="italic">"{{$entry.ArticuloNombre}}"</span></div>
+                            {{end}}
+                        </td>
+
+                        <!-- Cantidad (Editable) -->
+                        <td class="px-4 py-2 text-center">
+                            <input type="number" name="cantidad" value="{{$entry.Cantidad}}" min="1" required
+                                   class="w-16 text-center border border-slate-300 rounded px-1 py-1 focus:outline-none focus:ring-1 focus:ring-primary-500 font-mono text-xs">
+                        </td>
+
+                        <!-- Retirado Por (Editable) -->
+                        <td class="px-4 py-2">
+                            <input type="text" name="retirado_por" value="{{$entry.RetiradoPor}}" placeholder="Titular o Tercero"
+                                   class="w-full min-w-[120px] border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary-500 text-xs">
+                        </td>
+
+                        <!-- Fecha de Entrega (Editable) -->
+                        <td class="px-4 py-2">
+                            <input type="text" name="fecha" value="{{if $entry.Fecha}}{{$entry.Fecha}}{{else}}{{$.DefaultFecha}}{{end}}" placeholder="DD/MM/YYYY" required
+                                   class="w-24 border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary-500 font-mono text-xs text-center">
+                        </td>
+
+                        <!-- Estado con Color Tag -->
+                        <td class="px-4 py-2 text-center">
+                            <span class="status-tag px-2 py-1 rounded text-[10px] font-bold border {{$entry.StatusClass}}">
+                                {{if $entry.YaRegistrada}}Ya Cargada{{else if eq $entry.ArticuloID 0}}Ignorar{{else if $entry.PersonaExiste}}Padrón OK{{else if $entry.EncontradoEnElectoral}}Padrón Gral{{else}}Carga Nueva{{end}}
+                            </span>
+                        </td>
+
+                        <!-- Acción (Eliminar) -->
+                        <td class="px-4 py-2 text-center">
+                            <button type="button" onclick="removeRow(this)" class="p-1 text-slate-400 hover:text-red-500 transition-colors">
+                                <svg class="h-4 w-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Descuento de stock opcional -->
+        <label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 cursor-pointer select-none w-fit">
+            <input type="checkbox" name="descontar_stock" value="true" class="rounded text-green-600 focus:ring-green-500 border-slate-300">
+            <span class="text-xs font-semibold text-slate-700">Descontar del stock actual</span>
+            <span class="text-[10px] text-slate-400">— activar sólo si la planilla es del día; las cargas históricas no deben tocar el inventario</span>
+        </label>
+
+        <!-- Botones de Acción -->
+        <div class="flex justify-between items-center pt-2">
+            <button type="button" onclick="addManualRow()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg text-sm transition-colors border border-slate-300">
+                ＋ Agregar Fila Manual
+            </button>
+            <div class="flex space-x-3">
+                <a href="/asistencia/carga-foto" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg text-sm transition-colors border border-slate-300">
+                    Descartar Lote
+                </a>
+                <button type="submit" class="px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg text-sm shadow-sm transition-colors">
+                    Confirmar y Registrar Lote
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    function addManualRow() {
+        const tbody = document.querySelector('tbody.divide-y');
+        const template = document.getElementById('row-template');
+        if (!tbody || !template) return;
+        
+        // Clone template
+        const newRow = template.cloneNode(true);
+        newRow.removeAttribute('id');
+        newRow.classList.remove('hidden');
+        
+        // Restore name attribute from data-name dynamically for cloned row
+        newRow.querySelectorAll('[data-name]').forEach(el => {
+            el.setAttribute('name', el.getAttribute('data-name'));
+        });
+        
+        // Append to list
+        tbody.appendChild(newRow);
+        
+        updateCounter();
+    }
+    
+    function removeRow(btn) {
+        const row = btn.closest('tr');
+        if (row) {
+            row.remove();
+            updateCounter();
+        }
+    }
+    
+    function updateCounter() {
+        const counterSpan = document.querySelector('.text-xs.text-slate-500.font-medium span');
+        if (counterSpan) {
+            const rows = document.querySelectorAll('tbody.divide-y tr:not(#row-template)');
+            counterSpan.textContent = rows.length;
+        }
+    }
+
+    function seleccionarSugerencia(selectEl) {
+        const option = selectEl.options[selectEl.selectedIndex];
+        if (!option.value) return;
+        
+        const row = selectEl.closest('tr');
+        if (!row) return;
+        
+        // Update DNI field
+        const dniInput = row.querySelector('input[name="persona_dni"]');
+        if (dniInput) {
+            dniInput.value = option.value;
+        }
+        
+        const apellido = option.getAttribute('data-apellido');
+        const nombre = option.getAttribute('data-nombre');
+
+        // Update inputs
+        const apellidoInput = row.querySelector('input[name="persona_apellido"]');
+        const nombreInput = row.querySelector('input[name="persona_nombre"]');
+        if (apellidoInput) apellidoInput.value = apellido;
+        if (nombreInput) nombreInput.value = nombre;
+        
+        // Update name display text
+        const nombreDiv = row.querySelector('.nombre-display');
+        if (nombreDiv) {
+            nombreDiv.innerHTML = `<div class="text-[10px] text-green-600 font-medium">✓ Asociado (Sugerencia)</div>`;
+        }
+        
+        // Update status tag
+        const statusSpan = row.querySelector('.status-tag');
+        if (statusSpan) {
+            statusSpan.className = "status-tag px-2 py-1 rounded text-[10px] font-bold border bg-green-50 text-green-700 border-green-200";
+            statusSpan.textContent = "Padrón OK";
+        }
+
+        // Auto select first matching article if it was Ignored
+        const artSelect = row.querySelector('select[name="articulo_id"]');
+        if (artSelect && artSelect.value === "0") {
+            // Find first option that is not 0 and select it if one exists
+            if (artSelect.options.length > 1) {
+                artSelect.value = artSelect.options[1].value;
+                // Clear original text wrapper
+                const origDiv = row.querySelector('div.text-\\[10px\\]');
+                if (origDiv) origDiv.remove();
+            }
+        }
+    }
+
+    let debounceTimer;
+    function buscarCoincidencia(inputEl) {
+        clearTimeout(debounceTimer);
+        const row = inputEl.closest('tr');
+        if (!row) return;
+
+        const term = inputEl.value.trim();
+        if (term.length < 2) {
+            removeSuggestionsContainer(row);
+            return;
+        }
+
+        debounceTimer = setTimeout(() => {
+            fetch(`/api/v1/mercaderia/entregas/buscar-socio?term=${encodeURIComponent(term)}`)
+                .then(r => r.json())
+                .then(data => {
+                    showSuggestionsList(row, data, inputEl);
+                });
+        }, 300);
+    }
+
+    function removeSuggestionsContainer(row) {
+        const existing = row.querySelector('.autocomplete-suggestions');
+        if (existing) existing.remove();
+    }
+
+    function showSuggestionsList(row, list, inputEl) {
+        removeSuggestionsContainer(row);
+        if (!list || list.length === 0) return;
+
+        const container = document.createElement('div');
+        container.className = 'autocomplete-suggestions absolute z-50 bg-white border border-slate-200 rounded-lg shadow-lg max-h-40 overflow-y-auto text-[11px] w-64 mt-1';
+        container.style.position = 'absolute';
+        
+        list.forEach(p => {
+            const item = document.createElement('div');
+            item.className = 'px-3 py-2 hover:bg-indigo-50 cursor-pointer font-medium border-b border-slate-50 text-slate-800';
+            item.innerHTML = `<span class="font-bold text-indigo-700">${p.dni}</span> - ${p.apellido}, ${p.nombre}`;
+            item.onclick = () => {
+                const dniInput = row.querySelector('input[name="persona_dni"], input[data-name="persona_dni"]');
+                const apellidoInput = row.querySelector('input[name="persona_apellido"], input[data-name="persona_apellido"]');
+                const nombreInput = row.querySelector('input[name="persona_nombre"], input[data-name="persona_nombre"]');
+                
+                if (dniInput) dniInput.value = p.dni;
+                if (apellidoInput) apellidoInput.value = p.apellido;
+                if (nombreInput) nombreInput.value = p.nombre;
+
+                const display = row.querySelector('.nombre-display');
+                if (display) {
+                    display.innerHTML = `<div class="text-[10px] text-green-600 font-medium">✓ Socio Localizado en Padrón</div>`;
+                }
+
+                const statusSpan = row.querySelector('.status-tag');
+                if (statusSpan) {
+                    statusSpan.className = "status-tag px-2 py-1 rounded text-[10px] font-bold border bg-green-50 text-green-700 border-green-200";
+                    statusSpan.textContent = "Padrón OK";
+                }
+
+                const artSelect = row.querySelector('select[name="articulo_id"], select[data-name="articulo_id"]');
+                if (artSelect && artSelect.value === "0") {
+                    if (artSelect.options.length > 1) {
+                        artSelect.value = artSelect.options[1].value;
+                        const origDiv = row.querySelector('div.text-\\[10px\\]');
+                        if (origDiv) origDiv.remove();
+                    }
+                }
+
+                container.remove();
+            };
+            container.appendChild(item);
+        });
+
+        inputEl.parentNode.appendChild(container);
+
+        document.addEventListener('click', function closeList(e) {
+            if (!container.contains(e.target) && e.target !== inputEl) {
+                container.remove();
+                document.removeEventListener('click', closeList);
+            }
+        });
+    }
+</script>

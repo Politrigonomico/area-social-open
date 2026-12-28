@@ -1,0 +1,53 @@
+# Binaries
+server.exe
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Database
+area_social.db
+*.db
+*.db-shm
+*.db-wal
+
+# Configuration and credentials
+.env
+.env.production
+.gemini/
+brain/
+scratch/
+
+# Documentación interna / contexto (no se sube a GitHub)
+Contexto/
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# VPS Upload folder
+Subir_Vps/
+
+# Temporary and local storage
+backups/
+storage/
+expedientes_seguros/
+migration.log
+ENTREGA BOLSONES/
+
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite*
+*.mdb
+*.accdb
+*.log
+__pycache__/
+.pytest_cache/
+node_modules/
+/vendor/
